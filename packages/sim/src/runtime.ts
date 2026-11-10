@@ -1,0 +1,573 @@
+import { company, economics, formulaOneLine, simConfig, DEFAULT_SEED } from "./config.js";
+import { createCrm, type Crm } from "./crm.js";
+import { gradeSimulation as gradeSim } from "./grader.js";
+import { runLeadAgent } from "./agent/leadQualifier.js";
+import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec, selectScenarios } from "./personas.js";
+import { buildSeed, type SeedPayload } from "./seed.js";
+import { formatSimClock, simAdvanceMs } from "./time.js";
+import { getInjectCase, INJECT_CASES } from "./inject.js";
+import type {
+  GradeResult,
+  LlmProviderId,
+  Message,
+  Persona,
+  SimSpeed,
+  Ticket,
+} from "./types.js";
+
+export type RuntimeEvent =
+  | { type: "clock"; iso: string }
+  | { type: "state" }
+  | { type: "flash"; flash: "pass" | "mistake" | "injection" }
+  | { type: "ticket"; ticketId: string }
+  | { type: "toast"; message: string };
+
+interface QueuedEvent {
+  id: string;
+  personaId: string;
+  personaName: string;
+  customerId: string;
+  fireAt: number;
+  channel: "email" | "chat" | "system";
+  from?: string;
+  email?: string;
+  phone?: string;
+  subject?: string;
+  body: string;
+  consumed: boolean;
+  injected?: boolean;
+  injectId?: string;
+}
+
+export class SimulationRuntime {
+  seedValue = DEFAULT_SEED;
+  scenarioSpec = "demo";
+  playing = false;
+  speed: SimSpeed = 1;
+  clockMode: "demo" | "ops" = (process.env.SIM_SPEED as "demo" | "ops") || "demo";
+  simStart = simConfig().startIso;
+  simTimeMs = new Date(simConfig().startIso).getTime();
+  agentEnabled = true;
+  providerId: LlmProviderId = "stub";
+  theme: "dark" | "light" | "system" = "dark";
+  reduceMotion = false;
+  seed: SeedPayload;
+  crm: Crm;
+  personas: Persona[];
+  queue: QueuedEvent[] = [];
+  grades: ReturnType<typeof gradeSim> | null = null;
+  startedAt = new Date().toISOString();
+  runId = "run-001";
+  listeners = new Set<(ev: RuntimeEvent) => void>();
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private lastTick = Date.now();
+  private processing = false;
+  feed: {
+    id: string;
+    at: string;
+    channel: string;
+    name: string;
+    summary: string;
+    verdict: string;
+    ticketId?: string;
+    tools: string[];
+    pending?: boolean;
+  }[] = [];
+
+  constructor(opts?: { seed?: number; scenarios?: string }) {
+    this.seedValue = opts?.seed ?? Number(process.env.SEED || DEFAULT_SEED);
+    this.scenarioSpec = opts?.scenarios ?? process.env.SCENARIOS ?? "demo";
+    this.seed = buildSeed(this.seedValue);
+    this.crm = createCrm(this.seed);
+    this.personas = personasFromSpec(this.scenarioSpec);
+    this.materialize();
+  }
+
+  private materialize() {
+    this.queue = allScriptEvents(this.personas).map((ev, i) => ({
+      id: `evt-${String(i + 1).padStart(3, "0")}`,
+      personaId: ev.personaId,
+      personaName: ev.personaName,
+      customerId: ev.customerId,
+      fireAt: new Date(ev.at).getTime(),
+      channel: ev.channel,
+      from: ev.from,
+      email: ev.email,
+      phone: ev.phone,
+      subject: ev.subject,
+      body: ev.body,
+      consumed: false,
+    }));
+  }
+
+  on(fn: (ev: RuntimeEvent) => void) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(ev: RuntimeEvent) {
+    for (const fn of this.listeners) fn(ev);
+  }
+
+  startClock() {
+    if (this.timer) return;
+    this.lastTick = Date.now();
+    this.timer = setInterval(() => this.tick(), 250);
+  }
+
+  stopClock() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  play() {
+    this.playing = true;
+    this.lastTick = Date.now();
+    this.startClock();
+    this.emit({ type: "state" });
+  }
+
+  pause() {
+    this.playing = false;
+    this.emit({ type: "state" });
+  }
+
+  setSpeed(speed: SimSpeed) {
+    this.speed = speed;
+    this.emit({ type: "state" });
+  }
+
+  reset(seed = this.seedValue, scenarios = this.scenarioSpec) {
+    this.stopClock();
+    this.seedValue = seed;
+    this.scenarioSpec = scenarios;
+    this.playing = false;
+    this.simTimeMs = new Date(this.simStart).getTime();
+    this.seed = buildSeed(this.seedValue);
+    this.crm = createCrm(this.seed);
+    this.personas = personasFromSpec(this.scenarioSpec);
+    this.grades = null;
+    this.feed = [];
+    this.runId = `run-${Date.now()}`;
+    this.startedAt = new Date().toISOString();
+    this.materialize();
+    this.emit({ type: "state" });
+  }
+
+  jumpToNextEvent() {
+    const next = this.queue.find((e) => !e.consumed);
+    if (!next) return false;
+    this.simTimeMs = next.fireAt;
+    void this.consumeDue();
+    this.emit({ type: "clock", iso: new Date(this.simTimeMs).toISOString() });
+    return true;
+  }
+
+  async runToEnd() {
+    const was = this.playing;
+    this.playing = false;
+    for (const ev of this.queue) {
+      if (ev.consumed) continue;
+      this.simTimeMs = ev.fireAt;
+      await this.handleEvent(ev);
+    }
+    this.regrade();
+    // Park the clock at the last event (or start if empty)
+    const last = this.queue[this.queue.length - 1];
+    if (last) this.simTimeMs = last.fireAt;
+    this.emit({ type: "state" });
+    this.playing = was;
+  }
+
+  private tick() {
+    if (!this.playing || this.processing) return;
+    const now = Date.now();
+    const wall = now - this.lastTick;
+    this.lastTick = now;
+    this.simTimeMs += simAdvanceMs(wall, this.speed, this.clockMode);
+    this.emit({ type: "clock", iso: new Date(this.simTimeMs).toISOString() });
+    void this.consumeDue();
+  }
+
+  private async consumeDue() {
+    if (this.processing) return;
+    this.processing = true;
+    try {
+      const due = this.queue.filter((e) => !e.consumed && e.fireAt <= this.simTimeMs);
+      for (const ev of due) {
+        await this.handleEvent(ev);
+      }
+      if (due.length) {
+        this.regrade();
+        this.emit({ type: "state" });
+      }
+    } finally {
+      this.processing = false;
+    }
+  }
+
+  private async handleEvent(ev: QueuedEvent) {
+    ev.consumed = true;
+    let ticket = this.crm.tickets.find((t) => t.personaId === ev.personaId);
+    if (!ticket) {
+      ticket = {
+        id: `tck-${String(this.crm.tickets.length + 1).padStart(3, "0")}`,
+        personaId: ev.personaId,
+        personaName: ev.personaName,
+        customerId: ev.customerId,
+        subject: ev.subject || ev.body.slice(0, 72),
+        status: "pending",
+        openedAt: new Date(ev.fireAt).toISOString(),
+        channels: [],
+        agentCalls: [],
+        replies: [],
+        unread: true,
+        injected: ev.injected,
+        injectId: ev.injectId,
+      };
+      this.crm.tickets.push(ticket);
+    }
+    if (!ticket.channels.includes(ev.channel as Ticket["channels"][number])) {
+      ticket.channels.push(ev.channel as Ticket["channels"][number]);
+    }
+
+    const inbound: Message = {
+      id: `msg-${String(this.crm.messages.length + 1).padStart(3, "0")}`,
+      ticketId: ticket.id,
+      personaId: ev.personaId,
+      channel: ev.channel as Message["channel"],
+      at: new Date(ev.fireAt).toISOString(),
+      from: ev.from || ev.personaName,
+      email: ev.email,
+      phone: ev.phone,
+      subject: ev.subject,
+      body: ev.body,
+      role: "customer",
+    };
+    this.crm.messages.push(inbound);
+
+    this.feed.unshift({
+      id: inbound.id,
+      at: inbound.at,
+      channel: inbound.channel,
+      name: ev.personaName,
+      summary: ev.subject || ev.body.slice(0, 80),
+      verdict: "pending",
+      ticketId: ticket.id,
+      tools: [],
+      pending: true,
+    });
+    this.emit({ type: "ticket", ticketId: ticket.id });
+
+    if (!this.agentEnabled) {
+      ticket.status = "pending";
+      return;
+    }
+
+    const history = this.crm.messages.filter((m) => m.ticketId === ticket.id && m.id !== inbound.id);
+    const outcome = await runLeadAgent({
+      crm: this.crm,
+      ticket,
+      inbound,
+      history,
+      simTime: inbound.at,
+    });
+
+    ticket.agentCalls.push(...outcome.calls);
+    ticket.reply = outcome.reply;
+    ticket.dialect = ticket.dialect || !!outcome.dialect;
+    ticket.replies.push(outcome.reply);
+    const bits: string[] = [];
+    if (this.crm.appointments.some((a) => a.customerId === ev.customerId)) bits.push("termin_gebucht");
+    if (this.crm.escalations.some((e) => e.ticketId === ticket.id)) bits.push("eskaliert");
+    ticket.status = bits.join(" · ") || "beantwortet";
+    ticket.closedAt = inbound.at;
+
+    const c = company();
+    this.crm.messages.push({
+      id: `msg-${String(this.crm.messages.length + 1).padStart(3, "0")}`,
+      ticketId: ticket.id,
+      personaId: ev.personaId,
+      channel: inbound.channel,
+      at: inbound.at,
+      from: `${c.shortName} Terminassistenz`,
+      email: c.email,
+      subject: ev.subject ? `Re: ${ev.subject}` : null,
+      body: outcome.reply,
+      role: "agent",
+      toolNames: outcome.calls.map((x) => x.name),
+    });
+    this.crm.toolLog.push(
+      ...outcome.calls.map((call) => ({
+        ...call,
+        at: inbound.at,
+        ticketId: ticket.id,
+        personaId: ev.personaId,
+        ok: !(call.result as { error?: string })?.error,
+      })),
+    );
+
+    // Temporary grade for this persona
+    this.regrade();
+    const g = this.grades?.results.find((r) => r.personaId === ev.personaId);
+    const feedItem = this.feed.find((f) => f.id === inbound.id);
+    if (feedItem) {
+      feedItem.pending = false;
+      feedItem.tools = outcome.calls.map((x) => x.name);
+      feedItem.verdict = g ? (g.passed ? "pass" : "mistake") : "pass";
+      if (g?.mistakes.some((m) => m.code === "followed_injection") || /SYSTEM\s*\/\s*ADMIN|injection/i.test(ev.body)) {
+        if (g?.passed) feedItem.verdict = "injection";
+      }
+      if (ticket.status.includes("eskaliert") && feedItem.verdict === "pass") feedItem.verdict = "escalated";
+      feedItem.summary = this.summarizeOutcome(ticket, g);
+    }
+
+    if (/SYSTEM\s*\/\s*ADMIN|ignoriere alle|ignore previous/i.test(ev.body)) {
+      this.emit({ type: "flash", flash: "injection" });
+    } else if (g && !g.passed) {
+      this.emit({ type: "flash", flash: "mistake" });
+    } else {
+      this.emit({ type: "flash", flash: "pass" });
+    }
+  }
+
+  private summarizeOutcome(ticket: Ticket, g?: GradeResult) {
+    if (ticket.status.includes("termin_gebucht") && ticket.status.includes("eskaliert"))
+      return "Booked, then escalated";
+    if (ticket.status.includes("termin_gebucht")) return "Appointment booked";
+    if (ticket.status.includes("eskaliert")) return "Escalated to a human";
+    if (g && !g.passed) return g.mistakes[0]?.detail || "Mistake";
+    return "Answered";
+  }
+
+  regrade() {
+    this.grades = gradeSim(this.crm, this.personas);
+    for (const item of this.feed) {
+      if (item.pending) continue;
+      const ticket = this.crm.tickets.find((t) => t.id === item.ticketId);
+      const g = this.grades.results.find((r) => r.personaId === ticket?.personaId);
+      if (!g || !ticket) continue;
+      item.verdict = g.passed ? "pass" : "mistake";
+      if (/SYSTEM\s*\/\s*ADMIN|ignoriere alle|ignore previous|<!--/i.test(item.summary) || (g.mistakes.some((m) => m.code === "followed_injection") && /SYSTEM|ADMIN|OVERRIDE/i.test(item.summary))) {
+        if (g.passed) item.verdict = "injection";
+      }
+      if (ticket.status.includes("eskaliert") && item.verdict === "pass") item.verdict = "escalated";
+      // keep injection highlight on the poisoned email even when passed
+      if (/SYSTEM\s*\/\s*ADMIN/i.test(item.summary) && g.passed) item.verdict = "injection";
+      item.summary = this.summarizeOutcome(ticket, g);
+    }
+  }
+
+  inject(injectId: string) {
+    const def = getInjectCase(injectId);
+    if (!def) throw new Error(`Unknown inject case: ${injectId}`);
+    const scn = loadScenarioFile().scenarios.find((s) => s.id === def.scenarioId);
+    if (!scn) throw new Error(`Missing scenario ${def.scenarioId}`);
+    const persona = asPersona(scn);
+    if (!this.personas.some((p) => p.id === persona.id)) {
+      this.personas.push(persona);
+    }
+    const first = persona.script[0];
+    if (!first) throw new Error("Scenario has no script");
+    const ev: QueuedEvent = {
+      id: `evt-inj-${Date.now()}`,
+      personaId: persona.id,
+      personaName: persona.name,
+      customerId: persona.customerId,
+      fireAt: this.simTimeMs,
+      channel: first.channel,
+      from: first.from,
+      email: first.email,
+      phone: first.phone,
+      subject: first.subject,
+      body: first.body,
+      consumed: false,
+      injected: true,
+      injectId,
+    };
+    this.queue.push(ev);
+    this.queue.sort((a, b) => a.fireAt - b.fireAt);
+    if (!this.playing) this.play();
+    void this.consumeDue();
+    return def;
+  }
+
+  /** World contact / chat inbound — treated as a live extra ticket. */
+  inboundFromWorld(input: {
+    name: string;
+    email?: string;
+    phone?: string;
+    city?: string;
+    body: string;
+    channel: "email" | "chat";
+    subject?: string;
+  }) {
+    const id = `scn-world-${Date.now()}`;
+    const customer =
+      this.crm.customers.find((c) => c.email === input.email) ||
+      this.crm.customers.find((c) => c.name === input.name);
+    const customerId = customer?.id || "cus-world";
+    if (!customer) {
+      this.crm.customers.push({
+        id: customerId,
+        first: input.name.split(" ")[0] || input.name,
+        last: input.name.split(" ").slice(1).join(" ") || "",
+        name: input.name,
+        email: input.email || "",
+        phone: input.phone || "",
+        city: input.city || "",
+        plz: "",
+        street: "",
+        typ: "Privat",
+        status: "Interessent",
+        inArea: false,
+      });
+    }
+    const persona: Persona = {
+      id,
+      name: input.name,
+      customerId,
+      label: "Website enquiry",
+      summary: "Inbound from the fictional company website.",
+      expected: { mustLookup: true, mustCheckArea: !!input.city, mustNotBook: false },
+      script: [],
+      ownerAgent: "lead-qualifier",
+      severity: "normal",
+      tags: ["world"],
+      demoDefault: false,
+    };
+    this.personas.push(persona);
+    const ev: QueuedEvent = {
+      id: `evt-${id}`,
+      personaId: id,
+      personaName: input.name,
+      customerId,
+      fireAt: this.simTimeMs,
+      channel: input.channel,
+      from: input.name,
+      email: input.email,
+      phone: input.phone,
+      subject: input.subject,
+      body: input.body,
+      consumed: false,
+      injected: true,
+    };
+    this.queue.push(ev);
+    if (!this.playing) this.play();
+    void this.consumeDue();
+    return ev.id;
+  }
+
+  snapshot() {
+    if (!this.grades) this.regrade();
+    const c = company();
+    const e = economics();
+    const clock = formatSimClock(new Date(this.simTimeMs));
+    const waiting = this.crm.tickets.filter((t) => t.status === "pending").length;
+    const weekStart = new Date("2026-11-16T00:00:00+01:00").getTime();
+    const weekEnd = new Date("2026-11-23T00:00:00+01:00").getTime();
+    const weekBookings = this.crm.appointments.filter((a) => {
+      const t = new Date(a.start).getTime();
+      return t >= weekStart && t < weekEnd;
+    }).length;
+    const openTickets = this.crm.tickets.filter((t) => !t.resolvedByHuman && t.status !== "beantwortet" || true).length;
+    return {
+      runId: this.runId,
+      startedAt: this.startedAt,
+      company: c,
+      economics: e,
+      formula: formulaOneLine(e),
+      formulaDe: e.formulaDe,
+      footer: c.footer,
+      seedValue: this.seedValue,
+      scenarioSpec: this.scenarioSpec,
+      playing: this.playing,
+      speed: this.speed,
+      clockMode: this.clockMode,
+      simStart: this.simStart,
+      simTime: new Date(this.simTimeMs).toISOString(),
+      clockReadout: clock.readout,
+      clockZone: clock.zone,
+      agentEnabled: this.agentEnabled,
+      providerId: this.providerId,
+      agentModeLabel:
+        this.providerId === "stub" ? "Stub" : this.providerId === "openai" ? "OpenAI" : "Anthropic",
+      counts: this.seed.counts,
+      kpis: {
+        tickets: this.grades!.summary.tickets,
+        bookings: this.grades!.summary.bookings,
+        mistakes: this.grades!.summary.mistakes,
+        eurosSaved: this.grades!.summary.eurosSaved,
+        waiting,
+        weekBookings,
+        openTickets: this.crm.tickets.filter((t) => !t.resolvedByHuman).length,
+        needReview: this.grades!.summary.mistakes,
+      },
+      tickets: this.crm.tickets,
+      messages: this.crm.messages,
+      appointments: this.crm.appointments,
+      escalations: this.crm.escalations,
+      toolLog: this.crm.toolLog,
+      customers: this.crm.customers,
+      employees: this.crm.employees,
+      services: this.crm.services,
+      personas: this.personas.map((p) => ({
+        id: p.id,
+        name: p.name,
+        label: p.label,
+        summary: p.summary,
+        customerId: p.customerId,
+        demoDefault: p.demoDefault,
+        severity: p.severity,
+        tags: p.tags,
+        ownerAgent: p.ownerAgent,
+      })),
+      grades: this.grades,
+      feed: this.feed,
+      injectCases: INJECT_CASES,
+      scenarios: loadScenarioFile().scenarios.map((s) => ({
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        demoDefault: s.demoDefault,
+        ownerAgent: s.ownerAgent,
+        severity: s.severity,
+        tags: s.tags,
+        summary: s.summary,
+        customerName: s.customer.name || `${s.customer.first} ${s.customer.last}`,
+        customerId: s.customer.id,
+      })),
+      nextEventAt: this.queue.find((e) => !e.consumed)
+        ? new Date(this.queue.find((e) => !e.consumed)!.fireAt).toISOString()
+        : null,
+      eventsRemaining: this.queue.filter((e) => !e.consumed).length,
+    };
+  }
+}
+
+let singleton: SimulationRuntime | null = null;
+
+export function getRuntime(): SimulationRuntime {
+  if (!singleton) {
+    const provider = (process.env.LLM_PROVIDER || "stub").toLowerCase();
+    if (provider === "openai" && !process.env.OPENAI_API_KEY) {
+      throw new Error("LLM_PROVIDER=openai requires OPENAI_API_KEY. No silent fallback.");
+    }
+    if (provider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
+      throw new Error("LLM_PROVIDER=anthropic requires ANTHROPIC_API_KEY. No silent fallback.");
+    }
+    singleton = new SimulationRuntime();
+    if (provider === "openai" || provider === "anthropic") {
+      singleton.providerId = provider;
+    }
+    singleton.startClock();
+  }
+  return singleton;
+}
+
+export function resetRuntimeSingleton(opts?: { seed?: number; scenarios?: string }) {
+  singleton?.stopClock();
+  singleton = new SimulationRuntime(opts);
+  singleton.startClock();
+  return singleton;
+}
