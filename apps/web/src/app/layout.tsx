@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import "./globals.css";
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono-loaded",
-});
-
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-sans-loaded",
-});
 
 export const metadata: Metadata = {
   title: "Aurant Haper Simulator — Prove the agent can survive a Bavarian Monday",
@@ -24,14 +16,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${plexMono.variable} ${plexSans.variable}`}>
+    <html lang="en" className={GeistSans.variable}>
       <body
         className={GeistSans.className}
         style={
           {
             "--font-geist": "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif",
-            "--font-mono": "var(--font-plex-mono-loaded), 'IBM Plex Mono', ui-monospace, monospace",
-            "--font-plex-sans": "var(--font-plex-sans-loaded), 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif",
+            "--font-mono": "'IBM Plex Mono', ui-monospace, monospace",
+            "--font-plex-sans": "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif",
           } as React.CSSProperties
         }
       >

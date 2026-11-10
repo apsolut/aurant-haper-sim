@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+.data
+.git
+.env
+.env.*
+*.log
+reports
+screenshots
+prototype
+playwright-report
+**/test-results
+**/*.tsbuildinfo
+docs/design/mockups
+.cursor
+.vscode

@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
       { source: "/de", destination: "/world", permanent: false },
       { source: "/app/tickets", destination: "/app/inbox", permanent: false },
       { source: "/app/roi", destination: "/app/metrics", permanent: false },
+      { source: "/app/traces", destination: "/app/feed", permanent: false },
     ];
   },
 };

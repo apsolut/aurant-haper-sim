@@ -17,6 +17,7 @@ import {
 } from "../llm/provider.js";
 import { toolDefs } from "./tools.js";
 import { mustEscalate, mustNotBook, policyBrief, scanPolicy, SAFETY_GAS, SUBSIDY_TEXT } from "./policy.js";
+import { noteBudgetFallback, shouldUsePaidLlm } from "../llm/budget.js";
 import { openingHours, serviceArea } from "../config.js";
 
 const INJECTION_RE =
@@ -646,6 +647,10 @@ export async function runLlmAgent(ctx: AgentContext): Promise<AgentOutcome> {
   const overrideId = (globalThis as { __AURANT_PROVIDER_ID?: "stub" | "openai" | "anthropic" }).__AURANT_PROVIDER_ID;
   const id = overrideId || resolveProviderId();
   if (id === "stub") return runStubAgent(ctx);
+  if (!shouldUsePaidLlm()) {
+    noteBudgetFallback();
+    return runStubAgent(ctx);
+  }
   assertProviderConfig(id);
   const provider: LlmProvider = id === "anthropic" ? new AnthropicProvider() : new OpenAIProvider();
   return runLlmHarness(ctx, provider);
@@ -654,6 +659,10 @@ export async function runLlmAgent(ctx: AgentContext): Promise<AgentOutcome> {
 export async function runLeadAgent(ctx: AgentContext): Promise<AgentOutcome> {
   const override = (globalThis as any).__AURANT_PROVIDER as LlmProvider | undefined;
   if (override && override.id !== "stub") {
+    if (!shouldUsePaidLlm()) {
+      noteBudgetFallback();
+      return runStubAgent(ctx);
+    }
     return runLlmHarness(ctx, override);
   }
   return runLlmAgent(ctx);

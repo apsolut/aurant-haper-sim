@@ -16,6 +16,7 @@ import {
   writeSnapshotFile,
   type SerializedRuntime,
 } from "./db/persist.js";
+import { llmBudgetStatus } from "./llm/budget.js";
 import type {
   Appointment,
   Customer,
@@ -90,6 +91,7 @@ export class SimulationRuntime {
   }[] = [];
   persistTimer: ReturnType<typeof setTimeout> | null = null;
   persistEnabled = false;
+  private lastClockPersist = 0;
 
   constructor(opts?: { seed?: number; scenarios?: string }) {
     this.seedValue = opts?.seed ?? Number(process.env.SEED || DEFAULT_SEED);
@@ -289,6 +291,12 @@ export class SimulationRuntime {
     this.simTimeMs += simAdvanceMs(wall, this.speed, this.clockMode);
     this.emit({ type: "clock", iso: new Date(this.simTimeMs).toISOString() });
     void this.consumeDue();
+    // Clock events are not persisted on every tick; flush at least every 5s so a
+    // restart resumes near the current simulation time, not the last ticket.
+    if (now - this.lastClockPersist > 5_000) {
+      this.lastClockPersist = now;
+      this.schedulePersist();
+    }
   }
 
   private async consumeDue() {
@@ -630,6 +638,7 @@ export class SimulationRuntime {
       providerId: this.providerId,
       agentModeLabel:
         this.providerId === "stub" ? "Stub" : this.providerId === "openai" ? "OpenAI" : "Anthropic",
+      llmBudget: llmBudgetStatus(),
       counts: this.seed.counts,
       kpis: {
         tickets: this.grades!.summary.tickets,
@@ -692,10 +701,11 @@ export class SimulationRuntime {
   }
 }
 
-let singleton: SimulationRuntime | null = null;
+type RuntimeGlobal = typeof globalThis & { __AURANT_RUNTIME?: SimulationRuntime | null };
+const g = globalThis as RuntimeGlobal;
 
 export function getRuntime(): SimulationRuntime {
-  if (!singleton) {
+  if (!g.__AURANT_RUNTIME) {
     const provider = (process.env.LLM_PROVIDER || "stub").toLowerCase();
     if (provider === "openai" && !process.env.OPENAI_API_KEY) {
       throw new Error("LLM_PROVIDER=openai requires OPENAI_API_KEY. No silent fallback.");
@@ -705,33 +715,41 @@ export function getRuntime(): SimulationRuntime {
     }
     const overlay = loadSettingsOverlay();
     if (overlay) applyCompanyOverlay(overlay);
-    singleton = new SimulationRuntime();
+    const runtime = new SimulationRuntime();
+    g.__AURANT_RUNTIME = runtime;
     if (provider === "openai" || provider === "anthropic") {
-      singleton.providerId = provider;
+      runtime.providerId = provider;
     }
     const saved = loadSnapshotFile();
     if (saved) {
       try {
-        singleton.hydrate(saved);
+        runtime.hydrate(saved);
       } catch (err) {
         console.warn("[runtime] could not restore snapshot:", (err as Error).message);
       }
     }
     if (process.env.AURANT_CLOCK !== "external") {
-      singleton.startClock();
+      runtime.startClock();
     }
-    singleton.persistEnabled = true;
+    runtime.persistEnabled = true;
+    const autoPlay =
+      process.env.AUTO_PLAY === "1" ||
+      (process.env.AUTO_PLAY !== "0" && process.env.NODE_ENV === "production");
+    if (autoPlay && !saved) {
+      runtime.play();
+    }
   }
-  return singleton;
+  return g.__AURANT_RUNTIME;
 }
 
 export function resetRuntimeSingleton(opts?: { seed?: number; scenarios?: string }) {
-  singleton?.stopClock();
-  singleton = new SimulationRuntime(opts);
-  singleton.persistEnabled = true;
-  if (process.env.AURANT_CLOCK !== "external") singleton.startClock();
-  singleton.persistNow();
-  return singleton;
+  g.__AURANT_RUNTIME?.stopClock();
+  const runtime = new SimulationRuntime(opts);
+  g.__AURANT_RUNTIME = runtime;
+  runtime.persistEnabled = true;
+  if (process.env.AURANT_CLOCK !== "external") runtime.startClock();
+  runtime.persistNow();
+  return runtime;
 }
 
 export { writeSettingsOverlay, loadSettingsOverlay };

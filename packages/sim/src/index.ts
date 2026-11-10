@@ -20,3 +20,4 @@ export * from "./llm/testConnection.js";
 export { writeSettingsOverlay, loadSettingsOverlay } from "./db/persist.js";
 export * from "./agent/policy.js";
 export * from "./llm/usage.js";
+export * from "./llm/budget.js";

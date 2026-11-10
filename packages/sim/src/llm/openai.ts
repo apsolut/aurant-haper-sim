@@ -1,5 +1,6 @@
 import { ANTHROPIC_MODEL, type LlmProvider, type LlmRequest, type LlmResponse, openaiModel } from "./provider.js";
 import { recordUsage } from "./usage.js";
+import { claimPaidLlmCall, noteBudgetFallback } from "./budget.js";
 
 function asJsonSchema(parameters: Record<string, unknown>): Record<string, unknown> {
   if (parameters && parameters.type === "object") return parameters;
@@ -17,6 +18,10 @@ export class OpenAIProvider implements LlmProvider {
   async complete(req: LlmRequest): Promise<LlmResponse> {
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("OPENAI_API_KEY missing");
+    if (!claimPaidLlmCall()) {
+      noteBudgetFallback();
+      throw new Error("llm_hourly_cap");
+    }
     const tools = req.tools.map((t) => ({
       type: "function",
       function: {
@@ -89,6 +94,10 @@ export class AnthropicProvider implements LlmProvider {
   async complete(req: LlmRequest): Promise<LlmResponse> {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("ANTHROPIC_API_KEY missing");
+    if (!claimPaidLlmCall()) {
+      noteBudgetFallback();
+      throw new Error("llm_hourly_cap");
+    }
     const system = req.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
     const messages: { role: "user" | "assistant"; content: unknown }[] = [];
     for (const m of req.messages) {
