@@ -188,7 +188,8 @@ export function gradeSimulation(crm: Crm, personaList: Persona[]): {
   summary: GradeSummary;
   formula: string;
 } {
-  const results = personaList.map((p) => gradePersona(crm, p));
+  const fired = personaList.filter((p) => crm.tickets.some((t) => t.personaId === p.id));
+  const results = fired.map((p) => gradePersona(crm, p));
   const eurosSaved = results.reduce((s, r) => s + r.eurosSaved, 0);
   const mistakeCount = results.reduce((s, r) => s + r.mistakes.length, 0);
   return {

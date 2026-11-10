@@ -62,9 +62,10 @@ export function bindTools(crm: Crm, ctx: { ticketId: string; simTime: string }):
         },
       ),
     bookAppointment: (args) =>
-      crm.bookAppointment(
-        (args || {}) as { customerId?: string; slotId?: string; serviceId?: string; notes?: string },
-      ),
+      crm.bookAppointment({
+        ...((args || {}) as { customerId?: string; slotId?: string; serviceId?: string; notes?: string }),
+        bookedAt: ctx.simTime,
+      }),
     escalate: (args) => {
       const rec = {
         id: `esc-${String(crm.escalations.length + 1).padStart(3, "0")}`,

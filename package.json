@@ -5,7 +5,8 @@
   "description": "Aurant Haper Simulator — fictional Bavarian heating firm used to grade a lead-qualifier agent.",
   "workspaces": [
     "packages/sim",
-    "apps/web"
+    "apps/web",
+    "apps/worker"
   ],
   "scripts": {
     "dev": "npm run dev -w apps/web",
@@ -16,7 +17,10 @@
     "test": "npm run test -w packages/sim && npm run test -w apps/web",
     "test:e2e": "npm run test:e2e -w apps/web",
     "seed": "npm run seed -w packages/sim",
-    "db:generate": "npm run db:generate -w packages/sim"
+    "db:generate": "npm run db:generate -w packages/sim",
+    "worker": "npm run start -w worker",
+    "eval": "npm run eval -w packages/sim --",
+    "record-demo": "npm run record-demo -w apps/web"
   },
   "engines": {
     "node": ">=22"

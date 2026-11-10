@@ -415,7 +415,8 @@ export async function runLlmHarness(ctx: AgentContext, provider: LlmProvider): P
 }
 
 export async function runLlmAgent(ctx: AgentContext): Promise<AgentOutcome> {
-  const id = resolveProviderId();
+  const overrideId = (globalThis as { __AURANT_PROVIDER_ID?: "stub" | "openai" | "anthropic" }).__AURANT_PROVIDER_ID;
+  const id = overrideId || resolveProviderId();
   if (id === "stub") return runStubAgent(ctx);
   assertProviderConfig(id);
   const provider: LlmProvider = id === "anthropic" ? new AnthropicProvider() : new OpenAIProvider();

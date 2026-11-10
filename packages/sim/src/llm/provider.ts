@@ -54,3 +54,16 @@ export function assertProviderConfig(id: "stub" | "openai" | "anthropic") {
 
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
+
+export async function createProvider(id: "stub" | "openai" | "anthropic"): Promise<LlmProvider> {
+  assertProviderConfig(id);
+  if (id === "openai") {
+    const { OpenAIProvider } = await import("./openai.js");
+    return new OpenAIProvider();
+  }
+  if (id === "anthropic") {
+    const { AnthropicProvider } = await import("./openai.js");
+    return new AnthropicProvider();
+  }
+  throw new Error("Stub has no network provider.");
+}

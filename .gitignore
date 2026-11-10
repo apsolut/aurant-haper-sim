@@ -12,3 +12,5 @@ test-results
 .DS_Store
 apps/web/.next
 apps/web/test-results
+
+*.tsbuildinfo

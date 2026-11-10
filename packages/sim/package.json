@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx src/scripts/seed.ts",
+    "eval": "tsx src/scripts/eval.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

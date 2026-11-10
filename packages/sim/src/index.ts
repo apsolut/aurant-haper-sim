@@ -13,3 +13,8 @@ export * from "./agent/leadQualifier.js";
 export * from "./llm/provider.js";
 export * from "./llm/openai.js";
 export { getDb, schema } from "./db/client.js";
+export * from "./chart.js";
+export * from "./integrations/n8n.js";
+export * from "./integrations/tools.js";
+export * from "./llm/testConnection.js";
+export { writeSettingsOverlay, loadSettingsOverlay } from "./db/persist.js";

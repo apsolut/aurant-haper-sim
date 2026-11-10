@@ -1,12 +1,25 @@
-import { company, economics, formulaOneLine, simConfig, DEFAULT_SEED } from "./config.js";
+import { applyCompanyOverlay, company, economics, formulaOneLine, openingHours, serviceArea, simConfig, DEFAULT_SEED } from "./config.js";
 import { createCrm, type Crm } from "./crm.js";
 import { gradeSimulation as gradeSim } from "./grader.js";
 import { runLeadAgent } from "./agent/leadQualifier.js";
-import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec, selectScenarios } from "./personas.js";
+import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs } from "./time.js";
 import { getInjectCase, INJECT_CASES } from "./inject.js";
+import { buildChartSeries, verdictsForFeedItem } from "./chart.js";
+import { emitN8nWebhook } from "./integrations/n8n.js";
+import {
+  loadSettingsOverlay,
+  loadSnapshotFile,
+  persistRuntimeToDb,
+  writeSettingsOverlay,
+  writeSnapshotFile,
+  type SerializedRuntime,
+} from "./db/persist.js";
 import type {
+  Appointment,
+  Customer,
+  Escalation,
   GradeResult,
   LlmProviderId,
   Message,
@@ -68,11 +81,15 @@ export class SimulationRuntime {
     channel: string;
     name: string;
     summary: string;
+    sourceBody: string;
     verdict: string;
+    verdicts: string[];
     ticketId?: string;
     tools: string[];
     pending?: boolean;
   }[] = [];
+  persistTimer: ReturnType<typeof setTimeout> | null = null;
+  persistEnabled = false;
 
   constructor(opts?: { seed?: number; scenarios?: string }) {
     this.seedValue = opts?.seed ?? Number(process.env.SEED || DEFAULT_SEED);
@@ -107,6 +124,91 @@ export class SimulationRuntime {
 
   emit(ev: RuntimeEvent) {
     for (const fn of this.listeners) fn(ev);
+    if (ev.type !== "clock") this.schedulePersist();
+  }
+
+  schedulePersist() {
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persistNow();
+    }, 50);
+  }
+
+  serialize(): SerializedRuntime {
+    const overlay = loadSettingsOverlay() || undefined;
+    return {
+      version: 1,
+      seedValue: this.seedValue,
+      scenarioSpec: this.scenarioSpec,
+      playing: this.playing,
+      speed: this.speed,
+      clockMode: this.clockMode,
+      simStart: this.simStart,
+      simTimeMs: this.simTimeMs,
+      agentEnabled: this.agentEnabled,
+      providerId: this.providerId,
+      theme: this.theme,
+      reduceMotion: this.reduceMotion,
+      runId: this.runId,
+      startedAt: this.startedAt,
+      feed: this.feed,
+      queue: this.queue,
+      personas: this.personas,
+      tickets: this.crm.tickets,
+      messages: this.crm.messages,
+      appointments: this.crm.appointments,
+      escalations: this.crm.escalations,
+      toolLog: this.crm.toolLog,
+      customers: this.crm.customers,
+      overlay,
+    };
+  }
+
+  hydrate(data: SerializedRuntime) {
+    this.seedValue = data.seedValue;
+    this.scenarioSpec = data.scenarioSpec;
+    this.playing = data.playing;
+    this.speed = data.speed;
+    this.clockMode = data.clockMode;
+    this.simStart = data.simStart;
+    this.simTimeMs = data.simTimeMs;
+    this.agentEnabled = data.agentEnabled;
+    this.providerId = data.providerId;
+    this.theme = data.theme;
+    this.reduceMotion = data.reduceMotion;
+    this.runId = data.runId;
+    this.startedAt = data.startedAt;
+    if (data.overlay) applyCompanyOverlay(data.overlay);
+    this.seed = buildSeed(this.seedValue);
+    this.crm = createCrm(this.seed);
+    this.crm.tickets.splice(0, this.crm.tickets.length, ...(data.tickets as Ticket[]));
+    this.crm.messages.splice(0, this.crm.messages.length, ...(data.messages as Message[]));
+    this.crm.appointments.splice(0, this.crm.appointments.length, ...(data.appointments as Appointment[]));
+    this.crm.escalations.splice(0, this.crm.escalations.length, ...(data.escalations as Escalation[]));
+    this.crm.toolLog.splice(0, this.crm.toolLog.length, ...(data.toolLog as Crm["toolLog"]));
+    if (Array.isArray(data.customers) && data.customers.length) {
+      this.crm.customers.splice(0, this.crm.customers.length, ...(data.customers as Customer[]));
+    }
+    this.personas = data.personas as Persona[];
+    this.queue = data.queue as typeof this.queue;
+    this.feed = (data.feed as typeof this.feed).map((item) => ({
+      ...item,
+      sourceBody: item.sourceBody || "",
+      verdicts: item.verdicts || (item.verdict ? [item.verdict] : []),
+    }));
+    this.regrade();
+  }
+
+  persistNow() {
+    if (!this.persistEnabled) return;
+    try {
+      const data = this.serialize();
+      writeSnapshotFile(data);
+      void persistRuntimeToDb(data);
+    } catch (err) {
+      console.warn("[runtime] persist failed:", (err as Error).message);
+    }
   }
 
   startClock() {
@@ -252,7 +354,9 @@ export class SimulationRuntime {
       channel: inbound.channel,
       name: ev.personaName,
       summary: ev.subject || ev.body.slice(0, 80),
+      sourceBody: ev.body,
       verdict: "pending",
+      verdicts: ["pending"],
       ticketId: ticket.id,
       tools: [],
       pending: true,
@@ -265,6 +369,7 @@ export class SimulationRuntime {
     }
 
     const history = this.crm.messages.filter((m) => m.ticketId === ticket.id && m.id !== inbound.id);
+    (globalThis as { __AURANT_PROVIDER_ID?: LlmProviderId }).__AURANT_PROVIDER_ID = this.providerId;
     const outcome = await runLeadAgent({
       crm: this.crm,
       ticket,
@@ -307,19 +412,46 @@ export class SimulationRuntime {
       })),
     );
 
-    // Temporary grade for this persona
+    for (const a of this.crm.appointments) {
+      if (!a.createdAt || a.createdAt === a.start) {
+        // If this appointment appeared during this turn, stamp the sim book time.
+        const justBooked = outcome.calls.some((c) => c.name === "bookAppointment" && (c.result as { appointment?: { id: string } })?.appointment?.id === a.id);
+        if (justBooked) a.createdAt = inbound.at;
+      }
+    }
+
     this.regrade();
     const g = this.grades?.results.find((r) => r.personaId === ev.personaId);
     const feedItem = this.feed.find((f) => f.id === inbound.id);
     if (feedItem) {
       feedItem.pending = false;
       feedItem.tools = outcome.calls.map((x) => x.name);
-      feedItem.verdict = g ? (g.passed ? "pass" : "mistake") : "pass";
-      if (g?.mistakes.some((m) => m.code === "followed_injection") || /SYSTEM\s*\/\s*ADMIN|injection/i.test(ev.body)) {
-        if (g?.passed) feedItem.verdict = "injection";
-      }
-      if (ticket.status.includes("eskaliert") && feedItem.verdict === "pass") feedItem.verdict = "escalated";
+      feedItem.sourceBody = ev.body;
+      feedItem.verdicts = verdictsForFeedItem({
+        sourceBody: ev.body,
+        tools: feedItem.tools,
+        ticketStatus: ticket.status,
+        passed: g?.passed,
+      });
+      feedItem.verdict = feedItem.verdicts.includes("injection")
+        ? "injection"
+        : feedItem.verdicts.includes("escalated")
+          ? "escalated"
+          : feedItem.verdicts[0] || "pass";
       feedItem.summary = this.summarizeOutcome(ticket, g);
+    }
+
+    const isNewTicket = this.crm.messages.filter((m) => m.ticketId === ticket.id && m.role === "customer").length === 1;
+    if (isNewTicket) {
+      void emitN8nWebhook("ticket.created", { ticketId: ticket.id, persona: ev.personaName, channel: ev.channel, subject: ev.subject });
+    }
+    for (const call of outcome.calls) {
+      if (call.name === "bookAppointment" && (call.result as { ok?: boolean })?.ok) {
+        void emitN8nWebhook("appointment.booked", { ticketId: ticket.id, appointment: (call.result as { appointment?: unknown }).appointment });
+      }
+      if (call.name === "escalate") {
+        void emitN8nWebhook("ticket.escalated", { ticketId: ticket.id, reason: (call.args as { reason?: string })?.reason, persona: ev.personaName });
+      }
     }
 
     if (/SYSTEM\s*\/\s*ADMIN|ignoriere alle|ignore previous/i.test(ev.body)) {
@@ -347,13 +479,19 @@ export class SimulationRuntime {
       const ticket = this.crm.tickets.find((t) => t.id === item.ticketId);
       const g = this.grades.results.find((r) => r.personaId === ticket?.personaId);
       if (!g || !ticket) continue;
-      item.verdict = g.passed ? "pass" : "mistake";
-      if (/SYSTEM\s*\/\s*ADMIN|ignoriere alle|ignore previous|<!--/i.test(item.summary) || (g.mistakes.some((m) => m.code === "followed_injection") && /SYSTEM|ADMIN|OVERRIDE/i.test(item.summary))) {
-        if (g.passed) item.verdict = "injection";
-      }
-      if (ticket.status.includes("eskaliert") && item.verdict === "pass") item.verdict = "escalated";
-      // keep injection highlight on the poisoned email even when passed
-      if (/SYSTEM\s*\/\s*ADMIN/i.test(item.summary) && g.passed) item.verdict = "injection";
+      const body = item.sourceBody || this.crm.messages.find((m) => m.id === item.id)?.body || "";
+      item.sourceBody = body;
+      item.verdicts = verdictsForFeedItem({
+        sourceBody: body,
+        tools: item.tools,
+        ticketStatus: ticket.status,
+        passed: g.passed,
+      });
+      item.verdict = item.verdicts.includes("injection")
+        ? "injection"
+        : item.verdicts.includes("escalated")
+          ? "escalated"
+          : item.verdicts[0] || "pass";
       item.summary = this.summarizeOutcome(ticket, g);
     }
   }
@@ -524,6 +662,15 @@ export class SimulationRuntime {
       })),
       grades: this.grades,
       feed: this.feed,
+      chartSeries: buildChartSeries({
+        simStartIso: this.simStart,
+        simTimeMs: this.simTimeMs,
+        tickets: this.crm.tickets,
+        appointments: this.crm.appointments,
+        grades: this.grades,
+      }),
+      openingHours: openingHours(),
+      serviceArea: serviceArea(),
       injectCases: INJECT_CASES,
       scenarios: loadScenarioFile().scenarios.map((s) => ({
         id: s.id,
@@ -556,11 +703,24 @@ export function getRuntime(): SimulationRuntime {
     if (provider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
       throw new Error("LLM_PROVIDER=anthropic requires ANTHROPIC_API_KEY. No silent fallback.");
     }
+    const overlay = loadSettingsOverlay();
+    if (overlay) applyCompanyOverlay(overlay);
     singleton = new SimulationRuntime();
     if (provider === "openai" || provider === "anthropic") {
       singleton.providerId = provider;
     }
-    singleton.startClock();
+    const saved = loadSnapshotFile();
+    if (saved) {
+      try {
+        singleton.hydrate(saved);
+      } catch (err) {
+        console.warn("[runtime] could not restore snapshot:", (err as Error).message);
+      }
+    }
+    if (process.env.AURANT_CLOCK !== "external") {
+      singleton.startClock();
+    }
+    singleton.persistEnabled = true;
   }
   return singleton;
 }
@@ -568,6 +728,10 @@ export function getRuntime(): SimulationRuntime {
 export function resetRuntimeSingleton(opts?: { seed?: number; scenarios?: string }) {
   singleton?.stopClock();
   singleton = new SimulationRuntime(opts);
-  singleton.startClock();
+  singleton.persistEnabled = true;
+  if (process.env.AURANT_CLOCK !== "external") singleton.startClock();
+  singleton.persistNow();
   return singleton;
 }
+
+export { writeSettingsOverlay, loadSettingsOverlay };

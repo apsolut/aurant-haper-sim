@@ -11,6 +11,7 @@ export type Db = ReturnType<typeof drizzlePglite> | ReturnType<typeof drizzlePg>
 
 let dbPromise: Promise<Db> | null = null;
 let pglite: PGlite | null = null;
+let pgClient: ReturnType<typeof postgres> | null = null;
 
 const MIGRATION_SQL = `
 CREATE TABLE IF NOT EXISTS companies (id text PRIMARY KEY, name text NOT NULL, short_name text NOT NULL, street text, plz text, city text, phone text, emails jsonb, footer text NOT NULL, timezone text NOT NULL, config jsonb);
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS escalations (id text PRIMARY KEY, run_id text NOT NUL
 CREATE TABLE IF NOT EXISTS tool_calls (id text PRIMARY KEY, run_id text NOT NULL, ticket_id text, name text NOT NULL, args jsonb, result jsonb, at timestamptz);
 CREATE TABLE IF NOT EXISTS grades (id text PRIMARY KEY, run_id text NOT NULL, scenario_id text, passed boolean, score double precision, euros_saved integer, mistakes jsonb, tools text[]);
 CREATE INDEX IF NOT EXISTS grades_run_idx ON grades (run_id, scenario_id);
+CREATE TABLE IF NOT EXISTS runtime_state (id text PRIMARY KEY, payload jsonb NOT NULL, updated_at timestamptz);
 `;
 
 export async function getDb(): Promise<Db> {
@@ -41,9 +43,9 @@ export async function getDb(): Promise<Db> {
   dbPromise = (async () => {
     const url = process.env.DATABASE_URL;
     if (url) {
-      const client = postgres(url, { max: 4 });
-      const db = drizzlePg(client, { schema });
-      await client.unsafe(MIGRATION_SQL);
+      pgClient = postgres(url, { max: 4 });
+      const db = drizzlePg(pgClient, { schema });
+      await pgClient.unsafe(MIGRATION_SQL);
       return db;
     }
     const dir = dataDir();
@@ -56,4 +58,18 @@ export async function getDb(): Promise<Db> {
   return dbPromise;
 }
 
+export async function execSql(query: string, params: unknown[] = []): Promise<{ rows: Record<string, unknown>[] }> {
+  await getDb();
+  if (pglite) {
+    const res = await pglite.query(query, params);
+    return { rows: (res.rows as Record<string, unknown>[]) || [] };
+  }
+  if (pgClient) {
+    const rows = await pgClient.unsafe(query, params as never[]);
+    return { rows: rows as unknown as Record<string, unknown>[] };
+  }
+  return { rows: [] };
+}
+
 export { schema };
+

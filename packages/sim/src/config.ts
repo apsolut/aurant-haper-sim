@@ -55,6 +55,13 @@ export function applyCompanyOverlay(overlay: Partial<CompanyFile>): CompanyFile 
     openingHours: overlay.openingHours
       ? { ...cur.openingHours, ...overlay.openingHours }
       : cur.openingHours,
+    serviceArea: overlay.serviceArea
+      ? {
+          ...cur.serviceArea,
+          ...overlay.serviceArea,
+          places: overlay.serviceArea.places ?? cur.serviceArea.places,
+        }
+      : cur.serviceArea,
   };
   return cached;
 }

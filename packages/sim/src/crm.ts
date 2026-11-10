@@ -41,6 +41,7 @@ export interface Crm {
     slotId?: string;
     serviceId?: string;
     notes?: string;
+    bookedAt?: string;
   }) => { ok: boolean; appointment?: Appointment; error?: string };
   bookExact: (args: {
     customerId: string;
@@ -50,6 +51,7 @@ export interface Crm {
     notes?: string;
     technicianId?: string;
     technicianName?: string;
+    bookedAt?: string;
   }) => { ok: boolean; appointment?: Appointment; error?: string };
   isWithinOpeningHours: typeof isWithinOpeningHours;
 }
@@ -161,11 +163,13 @@ export function createCrm(seed: SeedPayload): Crm {
     slotId,
     serviceId,
     notes,
+    bookedAt,
   }: {
     customerId?: string;
     slotId?: string;
     serviceId?: string;
     notes?: string;
+    bookedAt?: string;
   } = {}) {
     const customer = customers.find((c) => c.id === customerId);
     if (!customer) return { ok: false as const, error: "customer_not_found" };
@@ -193,7 +197,7 @@ export function createCrm(seed: SeedPayload): Crm {
       technicianId: slot.technicianId,
       technicianName: slot.technicianName,
       notes: notes || "",
-      createdAt: slot.start,
+      createdAt: bookedAt || slot.start,
     };
     appointments.push(appointment);
     return { ok: true as const, appointment };
@@ -207,6 +211,7 @@ export function createCrm(seed: SeedPayload): Crm {
     notes,
     technicianId,
     technicianName,
+    bookedAt,
   }: {
     customerId: string;
     serviceId: string;
@@ -215,6 +220,7 @@ export function createCrm(seed: SeedPayload): Crm {
     notes?: string;
     technicianId?: string;
     technicianName?: string;
+    bookedAt?: string;
   }) {
     const customer = customers.find((c) => c.id === customerId);
     if (!customer) return { ok: false as const, error: "customer_not_found" };
@@ -230,7 +236,7 @@ export function createCrm(seed: SeedPayload): Crm {
       technicianId,
       technicianName,
       notes: notes || "",
-      createdAt: start,
+      createdAt: bookedAt || start,
     };
     appointments.push(appointment);
     return { ok: true as const, appointment };
