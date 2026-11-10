@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Dialog, EmptyState, SegmentedEdge } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro } from "@/lib/format";
@@ -60,10 +60,9 @@ export function Dashboard() {
   ];
   const chartHour = new Date(state.simTime).getHours();
   const chartTitle = chartHour >= 12 ? "Tickets over the simulated day" : "Tickets over the simulated morning";
-  const chartData = state.feed
-    .slice()
-    .reverse()
-    .map((f, i) => ({ i, tickets: i + 1, bookings: state.appointments.filter((a) => a.createdAt <= f.at).length, mistakes: 0, t: f.at.slice(11, 16) }));
+  const chartData = state.chartSeries?.length
+    ? state.chartSeries
+    : [{ t: "07:30", tickets: 0, bookings: 0, mistakes: 0 }];
 
   const pickedCase = state.injectCases.find((c) => c.id === picked);
 
@@ -123,14 +122,17 @@ export function Dashboard() {
           {chartData.length === 0 ? (
             <p className="mt-8 text-[var(--op-muted)]">No ticks yet. Press Play on the simulation clock.</p>
           ) : (
-            <div className="mt-4 h-56">
+            <div className="mt-4 h-56 pr-2">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <XAxis dataKey="t" tick={{ fill: "var(--op-muted)", fontSize: 11, fontFamily: "IBM Plex Mono" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: "var(--op-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <LineChart data={chartData} margin={{ top: 8, right: 28, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke="color-mix(in srgb, var(--op-frame-border) 70%, transparent)" vertical={false} />
+                  <XAxis dataKey="t" tick={{ fill: "var(--op-muted)", fontSize: 11, fontFamily: "IBM Plex Mono" }} axisLine={false} tickLine={false} padding={{ left: 12, right: 24 }} interval="preserveStartEnd" minTickGap={16} />
+                  <YAxis allowDecimals={false} width={28} tick={{ fill: "var(--op-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: "var(--op-panel)", border: "1px solid var(--op-frame-border)", borderRadius: 6, fontSize: 13 }} />
-                  <Line type="monotone" dataKey="tickets" stroke="#efedf0" strokeWidth={1.5} dot={false} />
-                  <Line type="monotone" dataKey="bookings" stroke="#19d59e" strokeWidth={1.5} dot={false} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: "var(--op-muted)" }} />
+                  <Line type="stepAfter" dataKey="tickets" name="Tickets" stroke="#efedf0" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                  <Line type="stepAfter" dataKey="bookings" name="Bookings" stroke="#19d59e" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                  <Line type="stepAfter" dataKey="mistakes" name="Mistakes" stroke="#f87171" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -157,7 +159,11 @@ export function Dashboard() {
                     <div className="truncate text-[14px]">{f.name}</div>
                     <div className="truncate text-[13px] text-[var(--op-muted)]">{f.pending ? "Waiting for the agent…" : f.summary}</div>
                   </div>
-                  <Badge tone={(["pass", "mistake", "injection", "escalated", "warn"].includes(f.verdict) ? f.verdict : "neutral") as never} />
+                  <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {(f.verdicts?.length ? f.verdicts : [f.verdict]).filter((v) => v && v !== "pending").map((v) => (
+                      <Badge key={v} tone={(["pass", "mistake", "injection", "escalated", "warn"].includes(v) ? v : "neutral") as never} />
+                    ))}
+                  </span>
                 </Link>
               ))
             )}

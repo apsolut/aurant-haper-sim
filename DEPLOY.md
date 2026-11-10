@@ -12,13 +12,15 @@ npm test             # grader / tools / euro formula
 npm run test:e2e     # Playwright smoke of every route
 ```
 
-Persistence: if `DATABASE_URL` is unset, the app uses **PGlite** on disk under `.data/pglite` (created automatically). Set `DATABASE_URL` to a PostgreSQL 16 URL for production.
+Persistence: if `DATABASE_URL` is unset, the app uses **PGlite** on disk under `.data/pglite` (created automatically). Live simulation state is also written to `.data/runtime-snapshot.json` and the `runtime_state` table so a restart resumes the same clock, tickets and bookings. Company settings (hours, catchment, economics) persist in `.data/settings.json`. Set `DATABASE_URL` to a PostgreSQL 16 URL for production.
 
-Clock: in-process, 250 ms ticks. `SIM_SPEED=demo` (default) means 1 second of wall time equals 15 minutes of simulation at 1×. `SIM_SPEED=ops` means 1 second = 1 minute. UI multipliers are 1×, 5×, 20×, 60×.
+Clock: **single-command dev** (`npm run dev`) runs the clock in-process inside Next.js. `apps/worker` is the separate process described in ARCHITECTURE.md — start it with `npm run worker` when `DATABASE_URL` is set, and start the web app with `AURANT_CLOCK=external` so only the worker advances the clock. Do not run the worker and the in-process clock against the same PGlite directory. Ticks are 250 ms. `SIM_SPEED=demo` (default) means 1 second of wall time equals 15 minutes of simulation at 1×. `SIM_SPEED=ops` means 1 second = 1 minute. UI multipliers are 1×, 5×, 20×, 60×.
 
 LLM: `LLM_PROVIDER=stub` (default). `openai` requires `OPENAI_API_KEY` (model `gpt-4o-mini`). `anthropic` requires `ANTHROPIC_API_KEY` (model `claude-sonnet-4-5`). Missing keys with a non-stub provider are a hard start error — there is no silent fallback.
 
-Optional n8n: `N8N_SECRET`, `N8N_WEBHOOK_URL`. Inbound: `POST /integrations/n8n/inbound`.
+Optional n8n: `N8N_SECRET`, `N8N_WEBHOOK_URL`. Inbound: `POST /integrations/n8n/inbound`. Outbound (when the webhook URL is set): `ticket.created`, `appointment.booked`, `ticket.escalated` — one retry after 5 s, then the failure is logged and the agent run still stands. The five CRM tools are also available at `POST /integrations/tools/:name` with the same secret header.
+
+Eval: `npm run eval` (stub) or `npm run eval -- --provider openai`. Demo recording: `npm run record-demo` writes `screenshots/demo.webm` and `screenshots/demo.mp4` at 1440×900.
 
 ## Vercel
 

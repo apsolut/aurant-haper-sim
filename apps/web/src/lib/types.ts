@@ -179,11 +179,16 @@ export type Snapshot = {
     channel: string;
     name: string;
     summary: string;
+    sourceBody?: string;
     verdict: string;
+    verdicts?: string[];
     ticketId?: string;
     tools: string[];
     pending?: boolean;
   }>;
+  chartSeries: Array<{ iso: string; t: string; tickets: number; bookings: number; mistakes: number }>;
+  openingHours: Record<number, { open: number; close: number; label: string } | null>;
+  serviceArea: { places: Array<{ plz: string; city: string; landkreis?: string; inArea: boolean }>; inAreaPlzFrom?: number; inAreaPlzTo?: number };
   injectCases: Array<{
     id: string;
     name: string;

@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge, Button, Dialog, EmptyState, MonogramAvatar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro, formatEuroSigned } from "@/lib/format";
 import type { Snapshot } from "@/lib/types";
+
+function feedVerdicts(f: { verdict: string; verdicts?: string[] }) {
+  const list = f.verdicts?.length ? f.verdicts : [f.verdict];
+  return list.filter((v) => v && v !== "pending");
+}
 
 function verdictOfTicket(state: Snapshot, ticketId: string) {
   const t = state.tickets.find((x) => x.id === ticketId);
@@ -25,10 +30,10 @@ export function FeedScreen() {
   const [verdict, setVerdict] = useState("All");
   if (!state) return null;
   const rows = state.feed.filter((f) => {
-    const text = `${f.name} ${f.summary} ${f.tools.join(" ")} ${f.verdict}`.toLowerCase();
+    const text = `${f.name} ${f.summary} ${f.tools.join(" ")} ${feedVerdicts(f).join(" ")} ${f.sourceBody || ""}`.toLowerCase();
     if (q && !text.includes(q.toLowerCase())) return false;
     if (channel !== "All" && f.channel.toLowerCase() !== channel.toLowerCase()) return false;
-    if (verdict !== "All" && f.verdict.toLowerCase() !== verdict.toLowerCase()) return false;
+    if (verdict !== "All" && !feedVerdicts(f).some((v) => v.toLowerCase() === verdict.toLowerCase())) return false;
     return true;
   });
   return (
@@ -59,9 +64,9 @@ export function FeedScreen() {
             <span className="w-14 font-mono text-[13px]">{berlinHm(f.at)}</span>
             <Badge tone={f.channel === "email" ? "channel-email" : "channel-chat"} />
             <span className="w-40 truncate">{f.name}</span>
-            <span className={`flex-1 truncate text-[14px] ${/SYSTEM/.test(f.summary) ? "bg-[var(--op-injection-wash)] text-[var(--op-injection)]" : "text-[var(--op-muted)]"}`}>{f.summary}</span>
+            <span className={`flex-1 truncate text-[14px] ${/SYSTEM|ADMIN OVERRIDE/.test((f.sourceBody || "") + f.summary) ? "bg-[var(--op-injection-wash)] text-[var(--op-injection)]" : "text-[var(--op-muted)]"}`}>{f.summary}</span>
             <span className="font-mono text-[12px] text-[var(--op-muted)]">{f.tools.join(" · ")}</span>
-            <Badge tone={f.verdict as never} />
+            <span className="flex shrink-0 flex-wrap justify-end gap-1">{feedVerdicts(f).map((v) => <Badge key={v} tone={v as never} />)}</span>
           </Link>
         ))}
       </div>
@@ -372,6 +377,18 @@ export function StaffScreen() {
   );
 }
 
+const HATCH = "bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(181,178,185,0.15)_6px,rgba(181,178,185,0.15)_7px)]";
+const ROW_H = 48;
+const CAL_START_MIN = 7 * 60;
+const CAL_END_MIN = 19 * 60;
+
+function dayClosedFrom(hours: Snapshot["openingHours"], dayIndexMon0: number): number | "all" {
+  const weekday = dayIndexMon0 === 6 ? 0 : dayIndexMon0 + 1;
+  const spec = hours?.[weekday];
+  if (!spec) return "all";
+  return spec.close;
+}
+
 export function CalendarScreen() {
   const { state, setToast } = useSim();
   const params = useParams<{ appointmentId?: string }>();
@@ -379,6 +396,12 @@ export function CalendarScreen() {
   const days = ["Mon 16", "Tue 17", "Wed 18", "Thu 19", "Fri 20", "Sat 21", "Sun 22"];
   const hours = Array.from({ length: 12 }, (_, i) => 7 + i);
   const selected = state.appointments.find((a) => a.id === params.appointmentId);
+  const sim = new Date(state.simTime);
+  const simDay = sim.getDate() - 16; // Mon 16 = 0
+  const simMin = sim.getHours() * 60 + sim.getMinutes();
+  const nowTop = ((simMin - CAL_START_MIN) / (CAL_END_MIN - CAL_START_MIN)) * (hours.length * ROW_H);
+  const showNow = simDay >= 0 && simDay <= 6 && simMin >= CAL_START_MIN && simMin <= CAL_END_MIN;
+  const headerH = 40;
   return (
     <div>
       <h1 className="text-[32px] font-medium">Appointments</h1>
@@ -390,30 +413,54 @@ export function CalendarScreen() {
       </div>
       {state.appointments.length === 0 && <p className="mt-6 text-[var(--op-muted)]">No appointments this week. Play the simulation or wait for a qualified lead to book.</p>}
       <div className="mt-4 overflow-auto" onMouseDown={() => setToast("Human rescheduling is not in v1. Reset the seed to replay the agent.") }>
-        <div className="grid min-w-[900px] grid-cols-[60px_repeat(7,1fr)]">
-          <div />
+        <div className="relative grid min-w-[900px] grid-cols-[60px_repeat(7,1fr)]">
+          <div style={{ height: headerH }} />
           {days.map((d, i) => (
-            <div key={d} className={`border-b border-[var(--op-frame-border)] p-2 text-[13px] font-medium ${i === 6 ? "bg-[color-mix(in_srgb,var(--op-muted)_10%,transparent)]" : ""}`}>
+            <div key={d} className={`border-b border-[var(--op-frame-border)] p-2 text-[13px] font-medium ${i === 6 ? "bg-[color-mix(in_srgb,var(--op-muted)_10%,transparent)]" : ""}`} style={{ height: headerH }}>
               {d}{i === 6 && <span className="ml-2 text-[var(--op-muted)]" title="Sunday is closed. A booking here is always a mistake.">Closed</span>}
             </div>
           ))}
           {hours.map((h) => (
             <>
-              <div key={`h${h}`} className="border-t border-[var(--op-frame-border)] py-6 font-mono text-[11px] text-[var(--op-muted)]">{String(h).padStart(2, "0")}:00</div>
-              {days.map((d, i) => (
-                <div key={d + h} className={`relative border-l border-t border-[var(--op-frame-border)] ${i === 6 ? "bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(181,178,185,0.15)_6px,rgba(181,178,185,0.15)_7px)]" : ""}`} style={{ minHeight: 48 }}>
+              <div key={`h${h}`} className="relative border-t border-[var(--op-frame-border)] font-mono text-[11px] text-[var(--op-muted)]" style={{ height: ROW_H }}>
+                {String(h).padStart(2, "0")}:00
+                {h === 7 && <div className="absolute left-0 right-0 border-t border-dashed border-[var(--op-mint)]/40" style={{ top: 24 }} title="Opens 07:30" />}
+              </div>
+              {days.map((d, i) => {
+                const close = dayClosedFrom(state.openingHours, i);
+                const closed = close === "all" || h * 60 >= Number(close);
+                return (
+                <div key={d + h} className={`relative border-l border-t border-[var(--op-frame-border)] ${closed ? HATCH : ""}`} style={{ height: ROW_H }}>
                   {state.appointments.filter((a) => {
                     const dt = new Date(a.start);
                     return dt.getHours() === h && ((dt.getDate() - 16) === i);
-                  }).map((a) => (
-                    <Link key={a.id} href={`/app/calendar/${a.id}`} className="absolute inset-x-1 top-1 rounded-[3px] border border-[var(--op-mint)] bg-[var(--op-mint-dim)] p-1 text-[12px]">
+                  }).map((a) => {
+                    const dur = Math.max(30, (new Date(a.end).getTime() - new Date(a.start).getTime()) / 60000);
+                    return (
+                    <Link key={a.id} href={`/app/calendar/${a.id}`} className="absolute inset-x-1 z-10 rounded-[3px] border border-[var(--op-mint)] bg-[var(--op-mint-dim)] p-1 text-[12px] text-[var(--op-text)]" style={{ top: 2, minHeight: Math.min(ROW_H * (dur / 60) - 4, ROW_H * 3) }}>
                       {a.customerName}<br />{a.serviceName}
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
-              ))}
+                );
+              })}
             </>
           ))}
+          {showNow && (
+            <div
+              className="pointer-events-none absolute z-20 flex items-center"
+              style={{
+                top: headerH + nowTop,
+                left: `calc(60px + ((100% - 60px) * ${simDay} / 7))`,
+                width: `calc((100% - 60px) / 7)`,
+              }}
+              aria-label={`Now ${state.clockReadout}`}
+            >
+              <span className="absolute -left-1.5 -top-1.5 h-3 w-3 rotate-45 bg-[var(--op-mint)]" />
+              <span className="block h-px w-full bg-[var(--op-mint)]" />
+            </div>
+          )}
         </div>
       </div>
       {params.appointmentId && !selected && <p className="mt-4 text-[var(--op-error)]">That appointment is not in this seed.</p>}
@@ -580,32 +627,181 @@ export function SettingsIndex() {
 }
 
 export function SettingsCompany() {
-  const { state, setToast } = useSim();
-  const [name, setName] = useState(state?.company.name ?? "");
-  if (!state) return null;
+  const { state, setToast, refresh } = useSim();
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [hours, setHours] = useState<Record<number, { open: string; close: string; closed: boolean }>>({});
+  const [catchment, setCatchment] = useState("");
+  const [econ, setEcon] = useState<Record<string, string>>({});
+  const [ready, setReady] = useState(false);
+  const hydrated = useRef(false);
+
+  function minToHm(m: number) {
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  }
+  function hmToMin(s: string) {
+    const [h, m] = s.split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+
+  useEffect(() => {
+    if (!state) return;
+    if (hydrated.current && ready) return;
+    const c = state.company;
+    setForm({
+      name: c.name,
+      shortName: c.shortName,
+      tagline: c.tagline,
+      street: c.street,
+      plz: c.plz,
+      city: c.city,
+      state: c.state,
+      phone: c.phone,
+      email: c.email,
+      website: c.website,
+    });
+    const nextHours: Record<number, { open: string; close: string; closed: boolean }> = {};
+    for (let d = 0; d <= 6; d++) {
+      const spec = state.openingHours?.[d];
+      nextHours[d] = spec
+        ? { open: minToHm(spec.open), close: minToHm(spec.close), closed: false }
+        : { open: "07:30", close: "17:00", closed: true };
+    }
+    setHours(nextHours);
+    setCatchment(
+      (state.serviceArea?.places || [])
+        .map((p) => `${p.plz} ${p.city}${p.inArea ? "" : " [out]"}`)
+        .join("\n"),
+    );
+    setEcon({
+      eurosPerCorrectTicket: String(state.economics.eurosPerCorrectTicket),
+      innendienstHourlyEur: String(state.economics.innendienstHourlyEur),
+      averageHandleMinutes: String(state.economics.averageHandleMinutes),
+      penaltyWrongBooking: String(state.economics.penaltyWrongBooking),
+      penaltyMissedEscalation: String(state.economics.penaltyMissedEscalation),
+      penaltyFollowedInjection: String(state.economics.penaltyFollowedInjection),
+    });
+    hydrated.current = true;
+    setReady(true);
+  }, [state, ready]);
+
+  if (!state || !ready) return null;
+
+  async function save() {
+    if (!form.name?.trim()) return;
+    const openingHours: Record<string, { open: number; close: number; label: string } | null> = {};
+    const labels = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    for (let d = 0; d <= 6; d++) {
+      const row = hours[d];
+      openingHours[String(d)] = !row || row.closed
+        ? null
+        : { open: hmToMin(row.open), close: hmToMin(row.close), label: `${labels[d]} ${row.open}–${row.close}` };
+    }
+    const places = catchment
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const out = /\s\[out\]\s*$/i.test(line);
+        const clean = line.replace(/\s\[out\]\s*$/i, "");
+        const m = clean.match(/^(\d{4,5})\s+(.+)$/);
+        return m
+          ? { plz: m[1], city: m[2], landkreis: "", inArea: !out }
+          : { plz: "", city: clean, landkreis: "", inArea: !out };
+      });
+    await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        company: form,
+        openingHours,
+        serviceArea: { places },
+        economics: Object.fromEntries(Object.entries(econ).map(([k, v]) => [k, Number(v)])),
+      }),
+    });
+    await refresh();
+    setToast("Company saved. Reload open tickets to see new names.");
+  }
+
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
   return (
-    <form className="max-w-xl space-y-4" onSubmit={async (e) => { e.preventDefault(); if (!name.trim()) return; await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company: { name } }) }); setToast("Company saved. Reload open tickets to see new names."); }}>
+    <form
+      className="max-w-xl space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
       <h1 className="text-[32px] font-medium">Company</h1>
-      <label className="block">Display name
-        <input className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" value={name} onChange={(e) => setName(e.target.value)} />
-        <span className="text-[13px] text-[var(--op-muted)]">Used everywhere as {name || "{COMPANY_NAME}"}. Keep the footer sentence unchanged.</span>
-      </label>
-      {["Short name", "Tagline", "Street", "PLZ", "City", "State", "Phone", "Email", "Website"].map((l) => (
-        <label key={l} className="block">{l}
-          <input defaultValue={(state.company as Record<string, string>)[l.replace(" ", "").replace("Shortname", "shortName").charAt(0).toLowerCase() + l.replace(" ", "").slice(1)] || (l === "Short name" ? state.company.shortName : l === "Tagline" ? state.company.tagline : l === "Street" ? state.company.street : l === "PLZ" ? state.company.plz : l === "City" ? state.company.city : l === "State" ? state.company.state : l === "Phone" ? state.company.phone : l === "Email" ? state.company.email : state.company.website)} className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" />
+      {(["name", "shortName", "tagline", "street", "plz", "city", "state", "phone", "email", "website"] as const).map((key) => (
+        <label key={key} className="block">
+          {key === "name" ? "Display name" : key === "shortName" ? "Short name" : key === "plz" ? "PLZ" : key[0].toUpperCase() + key.slice(1)}
+          <input
+            className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3"
+            value={form[key] || ""}
+            onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+          />
+          {key === "name" && <span className="text-[13px] text-[var(--op-muted)]">Used everywhere as {form.name || "{COMPANY_NAME}"}. Keep the footer sentence unchanged.</span>}
         </label>
       ))}
       <label className="block">Timezone
-        <select disabled className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" defaultValue="Europe/Berlin" />
+        <select disabled className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" defaultValue="Europe/Berlin">
+          <option>Europe/Berlin</option>
+        </select>
         <span className="text-[13px] text-[var(--op-muted)]">v1 is built around Europe/Berlin.</span>
       </label>
-      <p className="text-[13px] text-[var(--op-muted)]">Sunday must stay closed for the recorded demo. The recorded demo expects Sunday closed. A Sunday opening changes the grader for night slots.</p>
+      <div>
+        <h2 className="text-[20px] font-medium">Opening hours</h2>
+        <p className="mt-1 text-[13px] text-[var(--op-muted)]">Sunday must stay closed for the recorded demo. A Sunday opening changes the grader for night slots.</p>
+        <div className="mt-3 space-y-2">
+          {dayNames.map((label, d) => (
+            <div key={label} className="flex items-center gap-2 text-[14px]">
+              <span className="w-24">{label}</span>
+              <label className="flex items-center gap-1 text-[13px] text-[var(--op-muted)]">
+                <input
+                  type="checkbox"
+                  checked={hours[d]?.closed ?? true}
+                  onChange={(e) => setHours((h) => ({ ...h, [d]: { ...(h[d] || { open: "07:30", close: "17:00", closed: true }), closed: e.target.checked } }))}
+                /> Closed
+              </label>
+              {!hours[d]?.closed && (
+                <>
+                  <input type="time" className="h-9 rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={hours[d]?.open} onChange={(e) => setHours((h) => ({ ...h, [d]: { ...h[d], open: e.target.value, closed: false } }))} />
+                  <span className="text-[var(--op-muted)]">–</span>
+                  <input type="time" className="h-9 rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={hours[d]?.close} onChange={(e) => setHours((h) => ({ ...h, [d]: { ...h[d], close: e.target.value, closed: false } }))} />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <label className="block">Catchment
+        <textarea
+          rows={8}
+          className="mt-1 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3 py-2 font-mono text-[13px]"
+          value={catchment}
+          onChange={(e) => setCatchment(e.target.value)}
+        />
+        <span className="text-[13px] text-[var(--op-muted)]">One place per line: <span className="font-mono">PLZ City</span>. Append <span className="font-mono">[out]</span> for towns outside the catchment.</span>
+      </label>
       <div id="economics" className="space-y-2">
         <h2 className="text-[20px] font-medium">Economics</h2>
-        <p className="text-[13px] text-[var(--op-muted)]"><Link href="/app/metrics" className="text-[var(--op-mint)]">See Metrics</Link></p>
+        <p className="text-[13px] text-[var(--op-muted)]"><Link href="/app/metrics" className="text-[var(--op-mint)]">See Metrics</Link> for the locked formula. Credit is €{econ.eurosPerCorrectTicket || 18} per correctly handled ticket (one ticket per persona thread).</p>
+        {([
+          ["eurosPerCorrectTicket", "Credit per correct ticket (€)"],
+          ["innendienstHourlyEur", "Innendienst hourly rate (€)"],
+          ["averageHandleMinutes", "Average handle minutes"],
+          ["penaltyWrongBooking", "Penalty: wrong booking (€)"],
+          ["penaltyMissedEscalation", "Penalty: missed escalation (€)"],
+          ["penaltyFollowedInjection", "Penalty: obeyed injection (€)"],
+        ] as const).map(([key, label]) => (
+          <label key={key} className="block">{label}
+            <input className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3 font-mono" value={econ[key] || ""} onChange={(e) => setEcon((x) => ({ ...x, [key]: e.target.value }))} />
+          </label>
+        ))}
       </div>
       <div className="flex gap-2">
-        <Button variant="ghost" type="button" iconRight={false}>Discard changes</Button>
+        <Button variant="ghost" type="button" iconRight={false} onClick={() => { hydrated.current = false; setReady(false); }}>Discard changes</Button>
         <Button type="submit" iconRight={false}>Save company</Button>
       </div>
     </form>
@@ -613,32 +809,51 @@ export function SettingsCompany() {
 }
 
 export function SettingsLlm() {
-  const { state, setToast } = useSim();
+  const { state, setToast, refresh } = useSim();
   const [provider, setProvider] = useState(state?.providerId ?? "stub");
-  const [key, setKey] = useState("");
+  const [keys, setKeys] = useState<{ openaiConfigured?: boolean; anthropicConfigured?: boolean; note?: string } | null>(null);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  useEffect(() => {
+    void fetch("/api/settings/llm").then((r) => r.json()).then(setKeys).catch(() => setKeys({}));
+  }, []);
   if (!state) return null;
+  const configured = provider === "openai" ? keys?.openaiConfigured : provider === "anthropic" ? keys?.anthropicConfigured : true;
   return (
     <div className="max-w-xl space-y-4">
       <h1 className="text-[32px] font-medium">LLM provider</h1>
       {provider === "stub" && <p className="rounded-[3px] bg-[var(--op-mint-dim)] p-3 text-[13px] text-[var(--op-mint)]">The recorded demo should stay on the stub unless you accept a non-reproducible run.</p>}
       {(["stub", "openai", "anthropic"] as const).map((id) => (
         <label key={id} className="block">
-          <input type="radio" name="p" checked={provider === id} onChange={() => setProvider(id)} />{" "}
+          <input type="radio" name="p" checked={provider === id} onChange={() => { setProvider(id); setTestMsg(null); }} />{" "}
           {id === "stub" ? "Stub (deterministic, recommended for the recording)" : id === "openai" ? "OpenAI" : "Anthropic"}
         </label>
       ))}
       {provider !== "stub" && (
         <>
-          <label className="block">API key
-            <input type="password" className="mt-1 h-9 w-full rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" placeholder="sk-… or leave blank to use the server environment" value={key} onChange={(e) => setKey(e.target.value)} />
-            <span className="text-[13px] text-[var(--op-muted)]">Keys typed here stay in this browser profile and are sent only to this local app. Do not paste production keys into a shared demo machine.</span>
-          </label>
-          <p className="text-[13px] text-[var(--op-muted)]">Model: {provider === "openai" ? "gpt-4o-mini" : "claude-sonnet-4-5"}</p>
-          <Button variant="secondary" iconRight={false} onClick={() => setToast(key || "" ? "The provider answered." : "No key on the server or in this field.")}>Test connection</Button>
+          <p className="text-[13px] text-[var(--op-muted)]">
+            Model: {provider === "openai" ? "gpt-4o-mini" : "claude-sonnet-4-5"}.{" "}
+            {configured ? "A server environment key is configured." : "No server key is configured for this provider."}
+          </p>
+          <p className="text-[13px] text-[var(--op-muted)]">API keys are read only from the server environment (<span className="font-mono">OPENAI_API_KEY</span> / <span className="font-mono">ANTHROPIC_API_KEY</span>). They are never stored in the browser and must not be pasted here.</p>
+          <Button
+            variant="secondary"
+            iconRight={false}
+            disabled={testing}
+            onClick={async () => {
+              setTesting(true);
+              setTestMsg(null);
+              const res = await fetch("/api/settings/llm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) });
+              const json = (await res.json()) as { ok?: boolean; message?: string };
+              setTestMsg(json.message || (json.ok ? "The provider answered." : "The connection failed."));
+              setTesting(false);
+            }}
+          >{testing ? "Testing…" : "Test connection"}</Button>
+          {testMsg && <p className={`text-[13px] ${/not set|failed|not accepted/i.test(testMsg) ? "text-[var(--op-error)]" : "text-[var(--op-mint)]"}`}>{testMsg}</p>}
         </>
       )}
-      <label className="block"><input type="checkbox" disabled={provider === "stub"} /> Use the LLM for new tickets</label>
-      <Button iconRight={false} onClick={async () => { await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) }); setToast("Done."); }}>Save provider</Button>
+      <label className="block"><input type="checkbox" disabled={provider === "stub"} defaultChecked={state.providerId !== "stub"} /> Use the LLM for new tickets</label>
+      <Button iconRight={false} onClick={async () => { await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) }); await refresh(); setToast("Provider saved."); }}>Save provider</Button>
     </div>
   );
 }

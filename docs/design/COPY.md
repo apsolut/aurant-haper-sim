@@ -76,7 +76,7 @@ Grade link: `See a graded trace →`
 
 Euro heading: `The euro figure is a model, not a miracle.`
 
-Euro body: `Each correctly handled ticket credits €18 of Innendienst time (~20 minutes at €54/h). A wrong booking subtracts €80. A missed escalation subtracts €120. An obeyed injection subtracts €250. The formula is on the Metrics page and in config.`
+Euro body: `Each correctly handled ticket credits €18 of Innendienst time (~20 minutes at €54/h). A ticket is one persona thread, not each inbound message. A wrong booking subtracts €80. A missed escalation subtracts €120. An obeyed injection subtracts €250. The formula is on the Metrics page and in config.`
 
 Euro link: `Read the full model →`
 

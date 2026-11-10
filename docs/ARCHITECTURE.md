@@ -16,6 +16,10 @@ Alles in diesem Dokument ist entschieden. Abweichungen brauchen eine bewusste Ä
 
 Der v1-Prototype unter `prototype/` ist bewusst **ein Node-Prozess ohne Framework**, damit die Demo ohne Installationswald startet. Er spricht dieselben Begriffe (Ticket, Buchung, Grader, Euro-Formel, Szenarien) und lädt dieselben Dateien unter `seed/`. Er ist kein zweiter Stack, sondern die lauffähige Vorstufe.
 
+
+Der v1-Leitstand unter `apps/web` startet die Event-Clock **im selben Prozess** (`npm run dev` / `npm start`), damit ein Befehl reicht. `apps/worker` ist der eigene Clock-Prozess für den Betrieb mit Postgres: `npm run worker` plus `AURANT_CLOCK=external` in der Web-App. Der Laufzustand wird in `.data/runtime-snapshot.json` und der Tabelle `runtime_state` persistiert und nach einem Neustart wieder eingespielt.
+
+
 ## Modulgrenzen
 
 ```mermaid

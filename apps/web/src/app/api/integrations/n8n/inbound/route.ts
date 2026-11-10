@@ -1,10 +1,8 @@
-import { getRuntime } from "@aurant-haper/sim";
+import { getRuntime, verifyN8nSecret } from "@aurant-haper/sim";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
-  const secret = process.env.N8N_SECRET || "";
-  const header = req.headers.get("X-N8N-Secret") || "";
-  if (!secret || header !== secret) {
+  if (!verifyN8nSecret(req.headers.get("X-N8N-Secret"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const body = (await req.json()) as { channel?: "email" | "chat"; payload?: Record<string, string> };

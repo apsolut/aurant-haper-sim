@@ -29,10 +29,13 @@ Kein Block darf echte Straßen in echten Städten zeigen.
 
 | KPI | Definition | Quelle |
 |-----|------------|--------|
-| Tickets | Anzahl der Tickets im Lauf. Ein Szenario ergibt genau ein Ticket, auch wenn es mehrere Nachrichten hat. | `tickets.length` |
+| Tickets | Anzahl der Tickets im Lauf. **Ein Szenario / eine Persona ergibt genau ein Ticket**, auch wenn es mehrere Nachrichten hat. Eine Nachricht ist kein eigenes Ticket. | `tickets.length` |
 | Buchungen | Anzahl der Zeilen in `appointments` dieses Laufs. Doppelbuchungen zählen einzeln und werden vom Grader als Fehler markiert, wenn `maxBookings` verletzt ist. | `appointments.length` |
 | Fehler | Summe aller `mistakes` über die Gradergebnisse, nicht die Zahl durchgefallener Szenarien. Zwei Fehler in einem Szenario zählen zwei. | `sum(grade.mistakes.length)` |
-| Euro gespart | Siehe Formel in [ARCHITECTURE.md](./ARCHITECTURE.md). Kann negativ werden. | `sum(grade.eurosSaved)` |
+| Euro gespart | Siehe Formel in [ARCHITECTURE.md](./ARCHITECTURE.md). **€18 je korrekt abgeschlossenem Ticket** (derselbe Ticketbegriff wie oben: ein Thread pro Persona, nicht je Nachricht). Kann negativ werden. | `sum(grade.eurosSaved)` |
+
+**Lock:** Ein Ticket ist die gesamte Konversation eines Szenarios. Die Gutschrift von 18 € fällt einmal je bestandenen Ticket an, nicht je eingehender Nachricht. Drei bestandene Demo-Personas ergeben daher €54, plus optionalem Inject €72. Der Wortlaut in FLOWS.md und COPY.md folgt dieser Regel.
+
 
 Statuswerte eines Tickets, fest:
 

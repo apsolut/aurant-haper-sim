@@ -17,11 +17,15 @@ Fiktiver bayerischer Heizungs- und Sanitärbetrieb in Weidenbruck am See (synthe
 ```bash
 npm install
 npm run dev
-# http://127.0.0.1:3000
+# http://127.0.0.1:3000  — clock runs in-process
 # SCENARIOS=all npm run dev
 # SCENARIOS=scn-012,scn-026 npm run dev
 npm test
 npm run build && npm start
+npm run eval                 # 47-scenario harness (stub; or -- --provider openai)
+npm run record-demo          # 1440×900 video to screenshots/demo.mp4 (app must be running)
+# Production two-process: DATABASE_URL=… npm run worker
+#                         DATABASE_URL=… AURANT_CLOCK=external npm start
 ```
 
 Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.
