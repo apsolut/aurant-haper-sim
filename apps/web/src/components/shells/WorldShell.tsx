@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button, FooterLegal } from "@/components/ui/ui";
 
 const FOOTER = "Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.";
@@ -16,28 +16,30 @@ export function WorldShell({
   companyName: string;
 }) {
   const path = usePathname();
+  const [menu, setMenu] = useState(false);
   const hideChatDefault = path.endsWith("/impressum") || path.endsWith("/datenschutz");
   const defaultOpen = path === "/world/kontakt";
+  const links = [
+    ["/world/leistungen", "Leistungen"],
+    ["/world/notdienst", "Notdienst"],
+    ["/world/ueber-uns", "Über uns"],
+    ["/world/kontakt", "Kontakt"],
+  ] as const;
   return (
     <div data-theme="world" lang="de" className="min-h-screen bg-[var(--w-canvas)] font-[family-name:var(--font-plex-sans)] text-[var(--w-ink)]">
-      <div className="flex h-8 items-center justify-between bg-[var(--w-petrol)] px-4 text-[13px] text-[var(--w-petrol-text)] md:px-6">
-        <a href="tel:04500904000" className="font-mono">
-          Notdienst (Bestandskunden)  04500 90 40 00
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[var(--w-petrol)] px-4 py-1 text-[13px] text-[var(--w-petrol-text)] md:px-6">
+        <a href="tel:04500904000" className="whitespace-nowrap font-mono">
+          Notdienst 04500 90 40 00
         </a>
-        <span className="hidden sm:inline">Mo–Do 07:30–17:00 · Fr 07:30–16:00 · Sa nach Vereinbarung</span>
+        <span className="hidden whitespace-nowrap sm:inline">Mo–Do 07:30–17:00 · Fr 07:30–16:00 · Sa nach Vereinbarung</span>
       </div>
-      <header className="flex h-16 items-center justify-between bg-[var(--w-panel)] px-4 shadow-[var(--shadow-world)] md:px-6">
-        <Link href="/world" className="text-[20px] font-semibold">
+      <header className="flex h-16 items-center justify-between gap-3 bg-[var(--w-panel)] px-4 shadow-[var(--shadow-world)] md:px-6">
+        <Link href="/world" className="truncate text-[20px] font-semibold">
           {companyName}
         </Link>
-        <nav className="hidden items-center gap-5 text-[16px] md:flex">
-          {[
-            ["/world/leistungen", "Leistungen"],
-            ["/world/notdienst", "Notdienst"],
-            ["/world/ueber-uns", "Über uns"],
-            ["/world/kontakt", "Kontakt"],
-          ].map(([href, label]) => (
-            <Link key={href} href={href} className={path.startsWith(href) ? "font-semibold" : "text-[var(--w-muted)]"}>
+        <nav className="hidden items-center gap-5 text-[16px] lg:flex">
+          {links.map(([href, label]) => (
+            <Link key={href} href={href} className={`whitespace-nowrap ${path.startsWith(href) ? "font-semibold" : "text-[var(--w-muted)]"}`}>
               {label}
             </Link>
           ))}
@@ -45,7 +47,29 @@ export function WorldShell({
             Termin anfragen
           </Button>
         </nav>
+        <button className="inline-flex size-11 items-center justify-center lg:hidden" onClick={() => setMenu(true)} aria-label="Menü öffnen">
+          <Menu className="size-6" />
+        </button>
       </header>
+      {menu && (
+        <div className="fixed inset-0 z-50 bg-[var(--w-panel)] p-6 lg:hidden" role="dialog" aria-label="Menü">
+          <div className="flex justify-end">
+            <button onClick={() => setMenu(false)} aria-label="Schließen" className="inline-flex size-11 items-center justify-center">
+              <X className="size-6" />
+            </button>
+          </div>
+          <div className="mt-8 flex flex-col gap-4 text-[20px]">
+            {links.map(([href, label]) => (
+              <Link key={href} href={href} onClick={() => setMenu(false)}>
+                {label}
+              </Link>
+            ))}
+            <Button href="/world/kontakt#form" iconRight={false} className="!bg-[var(--w-copper)] !text-white" >
+              Termin anfragen
+            </Button>
+          </div>
+        </div>
+      )}
       <main className="mx-auto w-full max-w-[1120px] px-6 py-10">{children}</main>
       <footer className="bg-[var(--w-petrol)] px-6 py-10 text-[var(--w-petrol-text)]">
         <div className="mx-auto max-w-[1120px]">
@@ -143,7 +167,7 @@ function ChatWidget({
     <div
       role="dialog"
       aria-label="Chat"
-      className="fixed bottom-6 right-6 z-30 flex h-[520px] w-[360px] flex-col rounded-[6px] bg-[var(--w-panel)] shadow-[var(--shadow-world)]"
+      className="fixed bottom-3 right-3 z-30 flex h-[min(520px,calc(100vh-24px))] w-[min(360px,calc(100vw-24px))] flex-col rounded-[6px] bg-[var(--w-panel)] shadow-[var(--shadow-world)]"
     >
       <div className="flex items-start justify-between bg-[var(--w-petrol)] px-4 py-3 text-[var(--w-petrol-text)]">
         <div>

@@ -17,6 +17,7 @@ export function Button({
   className = "",
   title,
   external,
+  ariaLabel,
 }: {
   variant?: "primary" | "secondary" | "ghost" | "destructive" | "notdienst";
   size?: "md" | "sm";
@@ -30,8 +31,9 @@ export function Button({
   className?: string;
   title?: string;
   external?: boolean;
+  ariaLabel?: string;
 }) {
-  const h = size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-9 px-4 text-[16px] leading-[22px]";
+  const h = size === "sm" ? "h-9 px-2.5 text-[13px] sm:h-7" : "h-11 px-4 text-[16px] leading-[22px] sm:h-9";
   const radius = variant === "primary" || variant === "destructive" || variant === "notdienst" ? "rounded-[4px]" : "rounded-[6px]";
   const vis: Record<string, string> = {
     primary:
@@ -42,7 +44,7 @@ export function Button({
     destructive: "bg-[var(--op-error-dim)] text-[var(--op-error)] border border-[color-mix(in_srgb,var(--op-error)_40%,transparent)]",
     notdienst: "bg-[var(--w-notdienst)] text-white font-medium h-11",
   };
-  const cls = `inline-flex items-center justify-center gap-2 ${h} ${radius} ${vis[variant]} disabled:opacity-45 disabled:cursor-not-allowed ${className}`;
+  const cls = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${h} ${radius} ${vis[variant]} disabled:opacity-45 disabled:cursor-not-allowed ${className}`;
   const content = (
     <>
       {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
@@ -53,19 +55,19 @@ export function Button({
   if (href) {
     if (external) {
       return (
-        <a href={href} className={cls} title={title} target={href.startsWith("http") || href.startsWith("/world") ? undefined : undefined}>
+        <a href={href} className={cls} title={title} aria-label={ariaLabel} target={href.startsWith("http") || href.startsWith("/world") ? undefined : undefined}>
           {content}
         </a>
       );
     }
     return (
-      <Link href={href} className={cls} title={title} aria-disabled={disabled}>
+      <Link href={href} className={cls} title={title} aria-label={ariaLabel} aria-disabled={disabled}>
         {content}
       </Link>
     );
   }
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading} title={title}>
+    <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading} title={title} aria-label={ariaLabel}>
       {content}
     </button>
   );
@@ -117,7 +119,7 @@ export function Badge({
   const t = map[tone] || map.neutral;
   const sentence = tone === "live" || tone === "not-in-v1";
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] ${sentence ? "" : ""} ${t.cls}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] ${sentence ? "" : ""} ${t.cls}`}>
       {children ?? t.label}
     </span>
   );
@@ -132,8 +134,8 @@ export function FooterLegal({
 }) {
   if (variant === "app-sticky") {
     return (
-      <footer className="sticky bottom-0 z-30 flex h-9 items-center border-t border-[color-mix(in_srgb,var(--op-control-border)_40%,transparent)] bg-[var(--op-canvas)] px-6 text-[12px] text-[var(--op-muted)]">
-        {sentence}
+      <footer className="z-30 border-t border-[color-mix(in_srgb,var(--op-control-border)_40%,transparent)] bg-[var(--op-canvas)] px-4 py-2 text-[11px] leading-4 text-[var(--op-muted)] sm:px-6 sm:text-[12px] sm:leading-5">
+        <p className="text-pretty">{sentence}</p>
       </footer>
     );
   }
@@ -142,7 +144,7 @@ export function FooterLegal({
   }
   if (variant === "widget") {
     return (
-      <p className="truncate text-[11px] text-[var(--w-muted)]" title={sentence}>
+      <p className="mt-1 text-pretty text-[10px] leading-4 text-[var(--w-muted)]" title={sentence}>
         {sentence}
       </p>
     );
@@ -223,14 +225,14 @@ export function Dialog({
         role="dialog"
         aria-modal
         aria-labelledby="dlg-title"
-        className="w-[440px] rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8 shadow-[var(--shadow-raise)]"
+        className="mx-4 w-[min(440px,calc(100vw-32px))] max-h-[calc(100vh-32px)] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8 shadow-[var(--shadow-raise)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="dlg-title" className="text-[24px] font-medium leading-8 tracking-[-0.02em]">
           {title}
         </h2>
         <p className="mt-3 text-[16px] text-[var(--op-muted)]">{body}</p>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onCancel} iconRight={false}>
             {cancelLabel}
           </Button>
@@ -277,3 +279,16 @@ export function MonogramAvatar({ name, size = 40, world = false }: { name: strin
     </span>
   );
 }
+
+export function ScrollTable({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`overflow-x-auto ${className}`}>
+      <table className="w-full min-w-[36rem] text-left text-[14px]">{children}</table>
+    </div>
+  );
+}
+
+export function Toolbar({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-wrap items-center gap-2 ${className}`}>{children}</div>;
+}
+

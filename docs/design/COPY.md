@@ -60,7 +60,7 @@ Primary CTA: `Open the live dashboard →`
 
 Secondary CTA: `Talk about an install`
 
-Nav CTA (same as primary): `Open the live dashboard →`
+Nav CTA (compact, to stay on one line): `Open dashboard` (arrow from the primary button). Hero and page CTAs keep `Open the live dashboard →`.
 
 Nav links: `How it works` `Live dashboard` `AI Agent Install`
 
@@ -257,7 +257,7 @@ Kontakt error: `Bitte Name, E-Mail, Ort und Nachricht ausfüllen.`
 
 Map caption: `Karte — Platzhalter. Kein echter Pin auf einem echten Haus.`
 
-Hero media alt: `Heizungsanlage in einer Werkstatt — fiktive Szene.` or typographic placeholder `WERKSTATT · STARNBERG · PLATZHALTER`
+Hero media alt: `Fiktive Werkstattszene — kein echtes Foto, kein echter Standort.` Typographic placeholder: `WERKSTATT · WEIDENBRUCK AM SEE`.
 
 World 404: `Diese Seite gibt es nicht.` / `Die Adresse gehört nicht zu {COMPANY_NAME} — und auch nicht zum Simulator.` / `Zur Startseite` `Zu den Leistungen` `Zum Simulator-Dashboard`
 

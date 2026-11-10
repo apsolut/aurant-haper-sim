@@ -18,6 +18,10 @@ import {
   Settings,
   Users,
   PanelLeft,
+  Menu,
+  X,
+  MoreHorizontal,
+  Globe,
 } from "lucide-react";
 import { BrandMark, Button, Dialog, FooterLegal, Toast } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
@@ -37,6 +41,47 @@ const NAV = [
   { href: "/app/settings", label: "Settings", icon: Settings, match: (p: string) => p.startsWith("/app/settings") },
 ];
 
+
+function NavLinks({
+  path,
+  collapsed,
+  inboxBadge,
+  calBadge,
+  onNavigate,
+}: {
+  path: string;
+  collapsed: boolean;
+  inboxBadge: number;
+  calBadge: number;
+  onNavigate?: () => void;
+}) {
+  return (
+    <>
+      {NAV.map((n) => {
+        const active = n.match(path);
+        const badge = n.label === "Inbox" ? inboxBadge : n.label === "Calendar" ? calBadge : 0;
+        const Icon = n.icon;
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            onClick={onNavigate}
+            className={`mb-0.5 flex h-9 items-center gap-2 rounded-[6px] px-2 text-[14px] font-medium whitespace-nowrap ${active ? "bg-white/5 text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
+          >
+            <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+            {!collapsed && <span className="min-w-0 flex-1 truncate">{n.label}</span>}
+            {!collapsed && badge > 0 && (
+              <span className="rounded-full bg-[var(--op-mint-dim)] px-1.5 font-mono text-[11px] text-[var(--op-mint)]">
+                {badge}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
 export function AppShell({ children, embedded = false }: { children: React.ReactNode; embedded?: boolean }) {
   const path = usePathname();
   const router = useRouter();
@@ -47,6 +92,7 @@ export function AppShell({ children, embedded = false }: { children: React.React
   const [query, setQuery] = useState("");
   const [help, setHelp] = useState(false);
   const [gPending, setGPending] = useState(false);
+  const [mobileNav, setMobileNav] = useState(false);
 
   const pending = state?.eventsRemaining ?? 0;
   const inboxBadge = state?.kpis.openTickets ?? 0;
@@ -62,6 +108,7 @@ export function AppShell({ children, embedded = false }: { children: React.React
         setPalette(false);
         setHelp(false);
         setResetOpen(false);
+        setMobileNav(false);
         return;
       }
       if (isField(e.target)) return;
@@ -126,7 +173,7 @@ export function AppShell({ children, embedded = false }: { children: React.React
   }
 
   return (
-    <div data-theme="operator-dark" className="flex min-h-screen flex-col bg-[var(--op-canvas)] text-[var(--op-text)]">
+    <div data-theme="operator-dark" className="flex h-dvh flex-col overflow-hidden bg-[var(--op-canvas)] text-[var(--op-text)]">
       <a href="#sim-clock" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-black focus:px-3 focus:py-2">
         Skip to simulation clock
       </a>
@@ -135,56 +182,45 @@ export function AppShell({ children, embedded = false }: { children: React.React
       </a>
       <div className="flex min-h-0 flex-1">
         <aside
-          className={`hidden flex-col border-r border-[var(--op-frame-border)] bg-[var(--op-panel)] md:flex ${collapsed ? "w-16" : "w-[220px]"}`}
+          className={`hidden flex-col border-r border-[var(--op-frame-border)] bg-[var(--op-panel)] lg:flex ${collapsed ? "w-16" : "w-[220px]"}`}
         >
           <div className="flex h-[52px] items-center gap-2 px-3 text-[14px] font-medium">
             <BrandMark />
             {!collapsed && <span className="truncate">Aurant Haper Simulator</span>}
           </div>
           <nav className="flex-1 px-2 py-2">
-            {NAV.map((n) => {
-              const active = n.match(path);
-              const badge = n.label === "Inbox" ? inboxBadge : n.label === "Calendar" ? calBadge : 0;
-              const Icon = n.icon;
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  className={`mb-0.5 flex h-9 items-center gap-2 rounded-[6px] px-2 text-[14px] font-medium ${active ? "bg-white/5 text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
-                >
-                  <Icon className="size-4 shrink-0" strokeWidth={1.75} />
-                  {!collapsed && <span className="flex-1">{n.label}</span>}
-                  {!collapsed && badge > 0 && (
-                    <span className="rounded-full bg-[var(--op-mint-dim)] px-1.5 font-mono text-[11px] text-[var(--op-mint)]">
-                      {badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+            <NavLinks path={path} collapsed={collapsed} inboxBadge={inboxBadge} calBadge={calBadge} />
           </nav>
           <button
-            className="m-2 flex h-9 items-center gap-2 rounded-[6px] px-2 text-[13px] text-[var(--op-muted)] hover:text-white"
+            className="m-2 flex h-9 items-center gap-2 whitespace-nowrap rounded-[6px] px-2 text-[13px] text-[var(--op-muted)] hover:text-white"
             onClick={() => setCollapsed((v) => !v)}
           >
-            <PanelLeft className="size-4" />
+            <PanelLeft className="size-4 shrink-0" />
             {!collapsed && "Collapse nav"}
           </button>
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-[52px] items-center gap-3 border-b border-[var(--op-frame-border)] bg-[var(--op-panel)] px-3">
-            <div id="sim-clock" className="flex min-w-0 items-center gap-3">
-              <span className="font-mono text-[12px] uppercase tracking-[0.1em] text-[var(--op-mint)]">SIM</span>
-              <span className="font-mono text-[16px] tabular-nums">
-                {state?.clockReadout ?? "Mon 16 Nov 2026  07:30"}{" "}
-                <span className="text-[var(--op-muted)]">{state?.clockZone ?? "CET"}</span>
+        <div className="flex min-w-0 flex-1 flex-col max-lg:pb-12">
+          <header className="flex min-h-[52px] flex-wrap items-center gap-2 border-b border-[var(--op-frame-border)] bg-[var(--op-panel)] px-3 py-2 lg:flex-nowrap lg:py-0">
+            <button
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-[6px] text-[var(--op-muted)] hover:bg-white/5 hover:text-white lg:hidden"
+              onClick={() => setMobileNav(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="size-5" />
+            </button>
+            <div id="sim-clock" className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+              <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.1em] text-[var(--op-mint)]">SIM</span>
+              <span className="flex min-w-0 items-baseline gap-1 font-mono text-[13px] tabular-nums sm:text-[16px]" title={`${state?.clockReadout ?? "Mon 16 Nov 2026  07:30"} ${state?.clockZone ?? "CET"}`}>
+                <span className="whitespace-nowrap sm:hidden">{(state?.clockReadout ?? "07:30").trim().split(/\s+/).at(-1)}</span>
+                <span className="hidden min-w-0 truncate sm:inline">{state?.clockReadout ?? "Mon 16 Nov 2026  07:30"}</span>
+                <span className="hidden shrink-0 text-[var(--op-muted)] sm:inline">{state?.clockZone ?? "CET"}</span>
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--op-raised)] px-2 py-0.5 text-[12px]">
+              <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--op-raised)] px-2 py-0.5 text-[12px] sm:inline-flex">
                 <span className={`size-2 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`} />
                 {state?.playing ? "Playing" : "Paused"}
               </span>
             </div>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -193,21 +229,23 @@ export function AppShell({ children, embedded = false }: { children: React.React
                 }}
                 iconRight={false}
                 title="Space"
+                ariaLabel={state?.playing ? "Pause" : "Play"}
               >
                 {state?.playing ? (
                   <>
-                    <Pause className="size-4" /> Pause
+                    <Pause className="size-4" /> <span className="hidden sm:inline">Pause</span>
                   </>
                 ) : (
                   <>
-                    <Play className="size-4" /> Play
+                    <Play className="size-4" /> <span className="hidden sm:inline">Play</span>
                   </>
                 )}
               </Button>
               <select
-                className="h-9 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2 font-mono text-[13px]"
+                className="h-11 shrink-0 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2 font-mono text-[13px] sm:h-9"
                 value={state?.speed ?? 1}
                 title="1 2 3 4"
+                aria-label="Simulation speed"
                 onChange={(e) => {
                   const speed = Number(e.target.value) as 1 | 5 | 20 | 60;
                   void act({ action: "speed", speed });
@@ -219,34 +257,61 @@ export function AppShell({ children, embedded = false }: { children: React.React
                 <option value={20}>20×</option>
                 <option value={60}>60×</option>
               </select>
-              <Button variant="secondary" onClick={() => setResetOpen(true)} iconRight={false}>
-                <RotateCcw className="size-4" /> Reset seed…
+              <Button variant="secondary" onClick={() => setResetOpen(true)} iconRight={false} title="Reset seed" ariaLabel="Reset seed">
+                <RotateCcw className="size-4" /> <span className="hidden md:inline">Reset seed…</span>
               </Button>
-              <Button variant="ghost" href="/world" className="hidden lg:inline-flex" iconRight={false}>
-                View company site
-              </Button>
-              <Button variant="ghost" onClick={() => setPalette(true)} iconRight={false} title="Open command palette">
-                <Command className="size-4" /> ⌘K
+              <span className="hidden xl:inline-flex">
+                <Button variant="ghost" href="/world" iconRight={false}>
+                  View company site
+                </Button>
+              </span>
+              <Button variant="ghost" onClick={() => setPalette(true)} iconRight={false} title="Open command palette" ariaLabel="Open command palette">
+                <Command className="size-4" /> <span className="hidden sm:inline">⌘K</span>
               </Button>
             </div>
           </header>
-          <main id="main" className="min-h-0 flex-1 overflow-auto p-6">
+          <main id="main" className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
             {loading && !state ? <p className="text-[var(--op-muted)]">Loading the instrument…</p> : children}
           </main>
           <FooterLegal variant="app-sticky" sentence={FOOTER} />
         </div>
       </div>
-      {/* mobile tabs */}
-      <nav className="fixed inset-x-0 bottom-9 z-20 flex h-12 border-t border-[var(--op-frame-border)] bg-[var(--op-panel)] md:hidden">
+      {mobileNav && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Navigation">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileNav(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-[min(280px,86vw)] flex-col border-r border-[var(--op-frame-border)] bg-[var(--op-panel)] shadow-[var(--shadow-raise)]">
+            <div className="flex h-[52px] items-center justify-between gap-2 px-3">
+              <span className="flex min-w-0 items-center gap-2 text-[14px] font-medium">
+                <BrandMark />
+                <span className="truncate">Aurant Haper Simulator</span>
+              </span>
+              <button className="inline-flex size-9 items-center justify-center rounded-[6px]" onClick={() => setMobileNav(false)} aria-label="Close navigation">
+                <X className="size-5" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-auto px-2 py-2">
+              <NavLinks path={path} collapsed={false} inboxBadge={inboxBadge} calBadge={calBadge} onNavigate={() => setMobileNav(false)} />
+            </nav>
+            <div className="space-y-1 border-t border-[var(--op-frame-border)] p-2">
+              <Link href="/world" onClick={() => setMobileNav(false)} className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-[14px] text-[var(--op-muted)] hover:bg-white/5 hover:text-white">
+                <Globe className="size-4" /> View company site
+              </Link>
+              <p className="px-2 py-2 text-pretty text-[11px] leading-4 text-[var(--op-muted)]">{FOOTER}</p>
+            </div>
+          </aside>
+        </div>
+      )}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-12 border-t border-[var(--op-frame-border)] bg-[var(--op-panel)] lg:hidden">
         {NAV.filter((n) => ["Dashboard", "Inbox", "Calendar"].includes(n.label)).map((n) => (
-          <Link key={n.href} href={n.href} className="flex flex-1 flex-col items-center justify-center text-[11px] text-[var(--op-muted)]">
+          <Link key={n.href} href={n.href} className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${n.match(path) ? "text-white" : "text-[var(--op-muted)]"}`}>
             <n.icon className="size-4" />
-            {n.label}
+            <span className="whitespace-nowrap">{n.label}</span>
           </Link>
         ))}
-        <Link href="/app/settings" className="flex flex-1 flex-col items-center justify-center text-[11px] text-[var(--op-muted)]">
-          More
-        </Link>
+        <button type="button" onClick={() => setMobileNav(true)} className="flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-[var(--op-muted)]">
+          <MoreHorizontal className="size-4" />
+          <span className="whitespace-nowrap">More</span>
+        </button>
       </nav>
       <Dialog
         open={resetOpen}
@@ -262,7 +327,7 @@ export function AppShell({ children, embedded = false }: { children: React.React
         }}
       />
       {palette && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-24" onClick={() => setPalette(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-24" onClick={() => setPalette(false)}>
           <div
             className="w-full max-w-[640px] rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-raised)] shadow-[var(--shadow-raise)]"
             onClick={(e) => e.stopPropagation()}

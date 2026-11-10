@@ -13,14 +13,14 @@ export default function Page() {
       <p className="mt-4 max-w-[40em] text-[20px] leading-[30px] text-[var(--w-muted)]">
         {c.name} plant, wartet und repariert Heizungen und Bäder — mit einem Meisterbetrieb, festem Einzugsgebiet und einem Notdienst für Bestandskunden.
       </p>
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <a href="tel:04500904000" className="inline-flex h-11 items-center rounded-[4px] bg-[var(--w-petrol)] px-5 text-white">Jetzt anrufen</a>
         <Link href="/world/leistungen" className="inline-flex h-11 items-center rounded-[6px] border border-[var(--w-line)] px-5">Leistungen ansehen</Link>
       </div>
       <p className="mt-3 text-[16px] text-[var(--w-muted)]">Oder im Chat schreiben — wir antworten in wenigen Minuten.</p>
       <div className="mt-10 aspect-video rounded-[6px] bg-[var(--w-petrol)] p-8 text-[var(--w-petrol-text)]">
-        <div className="font-mono text-[18px] tracking-wider">WERKSTATT · STARNBERG · PLATZHALTER</div>
-        <p className="mt-2 text-[14px]">Heizungsanlage in einer Werkstatt — fiktive Szene.</p>
+        <div className="font-mono text-[18px] tracking-wider">WERKSTATT · WEIDENBRUCK AM SEE</div>
+        <p className="mt-2 text-[14px]">Fiktive Werkstattszene — kein echtes Foto, kein echter Standort.</p>
       </div>
       <h2 className="mt-16 text-[32px] font-medium">Leistungen</h2>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -44,7 +44,7 @@ export default function Page() {
       </tbody></table>
       <h2 className="mt-16 text-[32px] font-medium">Notdienst</h2>
       <p className="mt-2">Für Bestandskunden im Einzugsgebiet. Bei Gasgeruch zuerst die 112.</p>
-      <div className="mt-4 flex gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link href="/world/notdienst" className="inline-flex h-11 items-center border border-[var(--w-line)] px-4">Zum Notdienst</Link>
         <a href="tel:04500904000" className="inline-flex h-11 items-center rounded-[4px] bg-[var(--w-notdienst)] px-4 text-white">Notdienst anrufen</a>
       </div>

@@ -48,31 +48,31 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4">
         Skip to main
       </a>
-      <header className="flex h-[70px] items-center justify-between px-6 xl:px-[120px]">
-        <Link href="/" className="flex items-center gap-2 text-[16px] font-medium">
+      <header className="flex h-[70px] items-center justify-between gap-4 px-6 xl:px-[120px]">
+        <Link href="/" className="flex min-w-0 shrink items-center gap-2 text-[16px] font-medium">
           <BrandMark />
-          Aurant Haper Simulator
+          <span className="truncate whitespace-nowrap">Aurant Haper Simulator</span>
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className={`rounded-[6px] px-3 py-2 text-[16px] font-medium ${path === n.href ? "text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
+              className={`whitespace-nowrap rounded-[6px] px-3 py-2 text-[16px] font-medium ${path === n.href ? "text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
             >
               {n.label}
             </Link>
           ))}
           <Button href="/app" className="ml-3">
-            Open the live dashboard →
+            Open dashboard
           </Button>
         </nav>
-        <button className="md:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+        <button className="inline-flex size-11 items-center justify-center lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
           <Ellipsis className="size-6" />
         </button>
       </header>
       {open && (
-        <div className="fixed inset-0 z-50 bg-[var(--op-canvas)] p-6 md:hidden" role="dialog">
+        <div className="fixed inset-0 z-50 bg-[var(--op-canvas)] p-6 lg:hidden" role="dialog">
           <div className="flex justify-end">
             <button onClick={() => setOpen(false)} aria-label="Close">
               <X />
@@ -84,7 +84,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
                 {n.label}
               </Link>
             ))}
-            <Button href="/app">Open the live dashboard →</Button>
+            <Button href="/app">Open dashboard</Button>
           </div>
         </div>
       )}

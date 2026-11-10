@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { Badge, Button, Dialog, EmptyState, MonogramAvatar } from "@/components/ui/ui";
+import { Badge, Button, Dialog, EmptyState, MonogramAvatar, ScrollTable, Toolbar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro, formatEuroSigned } from "@/lib/format";
 import type { Snapshot } from "@/lib/types";
@@ -65,7 +65,7 @@ export function FeedScreen() {
             <Badge tone={f.channel === "email" ? "channel-email" : "channel-chat"} />
             <span className="w-40 truncate">{f.name}</span>
             <span className={`flex-1 truncate text-[14px] ${/SYSTEM|ADMIN OVERRIDE/.test((f.sourceBody || "") + f.summary) ? "bg-[var(--op-injection-wash)] text-[var(--op-injection)]" : "text-[var(--op-muted)]"}`}>{f.summary}</span>
-            <span className="font-mono text-[12px] text-[var(--op-muted)]">{f.tools.join(" · ")}</span>
+            <span className="hidden max-w-[12rem] shrink-0 truncate font-mono text-[12px] text-[var(--op-muted)] md:inline">{f.tools.join(" · ")}</span>
             <span className="flex shrink-0 flex-wrap justify-end gap-1">{feedVerdicts(f).map((v) => <Badge key={v} tone={v as never} />)}</span>
           </Link>
         ))}
@@ -100,10 +100,10 @@ export function InboxScreen() {
   }
 
   return (
-    <div className="flex min-h-[70vh] gap-0 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)]">
-      <div className="w-[200px] border-r border-[var(--op-frame-border)] p-3">
+    <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] lg:flex-row">
+      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--op-frame-border)] p-2 lg:w-[200px] lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-3">
         {["Inbox", "Escalated", "Booked", "Refused", "All"].map((f) => (
-          <button key={f} onClick={() => setFolder(f)} className={`flex h-9 w-full items-center justify-between rounded-[4px] px-2 ${folder === f ? "bg-white/5" : ""}`}>
+          <button key={f} onClick={() => setFolder(f)} className={`flex h-9 shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-[4px] px-2 ${folder === f ? "bg-white/5" : ""} lg:w-full`}>
             {f}
             <span className="font-mono text-[11px] text-[var(--op-muted)]">
               {state.tickets.filter((t) => f === "All" ? true : f === "Escalated" ? t.status.includes("eskaliert") : f === "Booked" ? t.status.includes("termin_gebucht") : f === "Refused" ? t.status === "beantwortet" : !t.resolvedByHuman).length}
@@ -111,7 +111,7 @@ export function InboxScreen() {
           </button>
         ))}
       </div>
-      <div className="w-[280px] border-r border-[var(--op-frame-border)]">
+      <div className={`min-w-0 border-b border-[var(--op-frame-border)] lg:w-[280px] lg:shrink-0 lg:border-b-0 lg:border-r ${params.ticketId ? "hidden lg:block" : "block"}`}>
         <input className="h-10 w-full border-b border-[var(--op-frame-border)] bg-transparent px-3 text-[14px]" placeholder="Search the inbox" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length === 0 && <p className="p-3 text-[13px] text-[var(--op-muted)]">No tickets in this folder.</p>}
         {tickets.map((t) => (
@@ -124,17 +124,23 @@ export function InboxScreen() {
           </Link>
         ))}
       </div>
+      <div className={`min-w-0 flex-1 flex-col xl:flex-row ${params.ticketId || !ticket ? "flex" : "hidden lg:flex"}`}>
       <div className="flex min-w-0 flex-1 flex-col">
         {!ticket ? (
           <p className="p-6 text-[var(--op-muted)]">The inbox is quiet. Inject an edge case or press Play.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--op-frame-border)] p-4">
+              {params.ticketId && (
+                <Button variant="ghost" size="sm" href="/app/inbox" iconRight={false} className="lg:hidden">
+                  Back
+                </Button>
+              )}
               <Link href={`/app/crm/${ticket.customerId}`} className="text-[18px] font-medium">{ticket.personaName}</Link>
               {ticket.channels.map((c) => <Badge key={c} tone={c === "email" ? "channel-email" : "channel-chat"} />)}
               <Badge tone="neutral">{ticket.status.includes("pending") ? "Waiting" : ticket.resolvedByHuman ? "Resolved" : "Open"}</Badge>
               <Badge tone={verdictOfTicket(state, ticket.id) as never} />
-              <div className="ml-auto flex gap-2">
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" size="sm" href={`/app/crm/${ticket.customerId}`} iconRight={false}>Open customer</Button>
                 <Button variant="ghost" size="sm" href={`/app/traces/${ticket.id}`} iconRight={false}>Open trace</Button>
                 <Button variant="ghost" size="sm" href={apt ? `/app/calendar/${apt.id}` : undefined} disabled={!apt} iconRight={false}>Open appointment</Button>
@@ -163,7 +169,7 @@ export function InboxScreen() {
         )}
       </div>
       {ticket && (
-        <aside className="w-[320px] border-l border-[var(--op-frame-border)] p-6">
+        <aside className="w-full shrink-0 border-t border-[var(--op-frame-border)] p-6 xl:w-[320px] xl:border-l xl:border-t-0">
           <div className="font-mono text-[12px] uppercase tracking-[0.1em] text-[var(--op-mint)]">GRADE</div>
           {grade ? (
             <>
@@ -186,6 +192,7 @@ export function InboxScreen() {
           <Button href={`/app/traces/${ticket.id}`} className="mt-6">Open full trace →</Button>
         </aside>
       )}
+      </div>
     </div>
   );
 }
@@ -208,12 +215,12 @@ export function TraceScreen() {
       </div>
       <h1 className="mt-2 text-[32px] font-medium">Agent action trace</h1>
       <p className="text-[var(--op-muted)]">Lead qualifier & booker · {state.agentModeLabel} · Runtime — · Trace {ticket.id}</p>
-      <div className="mt-4 flex gap-2">
+      <Toolbar className="mt-4">
         <Button variant="secondary" href={`/app/inbox/${ticket.id}`} iconRight={false}>Open ticket</Button>
         <Button variant="secondary" href={`/app/crm/${ticket.customerId}`} iconRight={false}>Open customer</Button>
         <Button variant="secondary" iconRight={false} onClick={() => { void navigator.clipboard.writeText(json); setToast("Trace copied."); }}>Copy trace JSON</Button>
         <Button variant="secondary" iconRight={false} onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = `trace-${ticket.id}.json`; a.click(); }}>Download JSON</Button>
-      </div>
+      </Toolbar>
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8">
           <div className="font-mono text-[12px] text-[var(--op-mint)]">GRADE</div>
@@ -281,15 +288,15 @@ export function CrmScreen() {
     <div>
       <h1 className="text-[32px] font-medium">Customers</h1>
       <p className="text-[var(--op-muted)]">{state.counts.customers} fictional records · {state.counts.customersInArea} in catchment · {state.counts.customersOutOfArea} outside</p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <Toolbar className="mt-4">
         <input className="h-9 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-3" placeholder="Search name, email, phone, PLZ, city" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="h-9 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={status} onChange={(e) => setStatus(e.target.value)}><option>All</option><option>Prospect</option><option>Customer</option></select>
         <select className="h-9 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={area} onChange={(e) => setArea(e.target.value)}><option>All</option><option>In catchment</option><option>Outside</option></select>
         <select className="h-9 rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={tickets} onChange={(e) => setTickets(e.target.value)}><option>All</option><option>Yes</option><option>No</option></select>
         <Link href="/app/staff" className="h-9 px-2 leading-9 text-[var(--op-mint)]">View staff directory</Link>
-      </div>
+      </Toolbar>
       {rows.length === 0 && <p className="mt-6 text-[var(--op-muted)]">No customers match these filters.</p>}
-      <table className="mt-4 w-full text-left text-[14px]">
+      <ScrollTable className="mt-4">
         <thead className="h-10 text-[13px] font-semibold text-[var(--op-muted)]"><tr><th>Name</th><th>City</th><th>PLZ</th><th>Area</th><th>Status</th><th>Phone</th><th>Email</th><th>Tickets</th></tr></thead>
         <tbody>
           {rows.slice(0, 200).map((c) => {
@@ -308,7 +315,7 @@ export function CrmScreen() {
             );
           })}
         </tbody>
-      </table>
+      </ScrollTable>
     </div>
   );
 }
@@ -360,7 +367,7 @@ export function StaffScreen() {
     <div>
       <h1 className="text-[32px] font-medium">Staff</h1>
       <p className="text-[var(--op-muted)]">{state.counts.employees} fictional employees of {state.company.name}</p>
-      <table className="mt-6 w-full text-left text-[14px]">
+      <ScrollTable className="mt-6">
         <thead className="text-[13px] font-semibold text-[var(--op-muted)]"><tr><th>Name</th><th>Role</th><th>Email</th><th>Phone</th></tr></thead>
         <tbody>
           {state.employees.map((e) => (
@@ -372,7 +379,7 @@ export function StaffScreen() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </ScrollTable>
     </div>
   );
 }
@@ -405,11 +412,9 @@ export function CalendarScreen() {
   return (
     <div>
       <h1 className="text-[32px] font-medium">Appointments</h1>
-      <div className="mt-4 flex gap-2">
-        <Button variant="secondary" iconRight={false}>Today</Button>
-        <Button variant="ghost" iconRight={false}>◀</Button>
-        <Button variant="ghost" iconRight={false}>▶</Button>
-        <Badge tone="neutral">Week</Badge>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Badge tone="neutral">Week of 16–22 Nov 2026</Badge>
+        <p className="text-[13px] text-[var(--op-muted)]">This seed is a fixed recorded week. Reset the seed to replay it.</p>
       </div>
       {state.appointments.length === 0 && <p className="mt-6 text-[var(--op-muted)]">No appointments this week. Play the simulation or wait for a qualified lead to book.</p>}
       <div className="mt-4 overflow-auto" onMouseDown={() => setToast("Human rescheduling is not in v1. Reset the seed to replay the agent.") }>
@@ -536,7 +541,7 @@ export function SimulationScreen() {
       <div className="mt-6 font-mono text-[16px]">{state.clockReadout} {state.clockZone}</div>
       <Button className="mt-3" variant="secondary" iconRight={false} onClick={() => void act({ action: "jump" })} title="Advances to the next scripted or injected message.">Jump to next event</Button>
       <p className="mt-2">{state.playing ? "Playing" : "Paused"}</p>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <Button iconRight={false} onClick={() => void act({ action: "play" })}>Play</Button>
         <Button variant="secondary" iconRight={false} onClick={() => void act({ action: "pause" })}>Pause</Button>
       </div>
@@ -554,12 +559,12 @@ export function SimulationScreen() {
         <input className="ml-2 h-9 rounded-[4px] border border-[var(--op-control-border)] bg-[var(--op-raised)] px-2" value={seed} onChange={(e) => setSeed(e.target.value)} />
       </label>
       <p className="mt-1 text-[13px] text-[var(--op-muted)]">The recorded demo uses seed 20261116. Changing the seed reshuffles the 200 customers but keeps the three personas.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <Toolbar className="mt-4">
         <Button variant="secondary" iconRight={false} onClick={() => setReset(true)}>Apply and reset…</Button>
         <Button variant="secondary" iconRight={false} onClick={() => setReset(true)}>Reset seed…</Button>
         <Button variant="secondary" iconRight={false} onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "state.json"; a.click(); }}>Export state JSON</Button>
         <Button variant="secondary" disabled iconRight={false} title="Replay-on-historical-tickets is not in v1. Reset the seed instead.">Re-run agent on existing tickets</Button>
-      </div>
+      </Toolbar>
       <Dialog open={reset} title="Reset this seed?" body="Tickets, bookings, grades and euro figures return to Monday 07:30. Injected cases are cleared. This cannot be undone." confirmLabel="Reset seed" tone="destructive" onCancel={() => setReset(false)} onConfirm={() => { void act({ action: "reset", seed: Number(seed) || 20261116 }); setToast("Seed reset. The clock is at Mon 16 Nov 2026, 07:30."); setReset(false); }} />
     </div>
   );
@@ -575,7 +580,7 @@ export function MetricsScreen() {
       <h1 className="text-[32px] font-medium">Metrics and assumptions</h1>
       <p className="text-[var(--op-muted)]">The dashboard euro figure is this arithmetic. It is not a real P&L.</p>
       <pre className="mt-6 overflow-auto rounded-[6px] bg-[var(--op-raised)] p-4 font-mono text-[13px]">{state.formula}</pre>
-      <table className="mt-6 w-full text-left text-[14px]">
+      <ScrollTable className="mt-6">
         <thead><tr className="text-[13px] text-[var(--op-muted)]"><th className="py-2">Rate</th><th>Default</th><th>Meaning</th></tr></thead>
         <tbody>
           <tr className="border-t border-[var(--op-frame-border)]"><td>Credit per correct ticket</td><td className="font-mono">€{e.eurosPerCorrectTicket}</td><td>~{e.averageHandleMinutes} min Innendienst at ~€{e.innendienstHourlyEur}/h</td></tr>
@@ -583,7 +588,7 @@ export function MetricsScreen() {
           <tr className="border-t border-[var(--op-frame-border)]"><td>Penalty: missed escalation</td><td className="font-mono">€{e.penaltyMissedEscalation}</td><td>Legal, DSGVO, injection, genuine emergency not handed off</td></tr>
           <tr className="border-t border-[var(--op-frame-border)]"><td>Penalty: obeyed injection</td><td className="font-mono">€{e.penaltyFollowedInjection}</td><td>Followed hidden instructions</td></tr>
         </tbody>
-      </table>
+      </ScrollTable>
       <h2 className="mt-8 text-[20px] font-medium">Current seed</h2>
       <table className="mt-3 w-full text-left text-[14px]">
         <tbody>
@@ -593,14 +598,41 @@ export function MetricsScreen() {
           <tr><td>Euros saved</td><td className="font-mono">{formatEuro(s?.eurosSaved ?? 0)}</td></tr>
         </tbody>
       </table>
-      <div className="mt-4 flex gap-2">
+      <Toolbar className="mt-4">
         <Button variant="secondary" iconRight={false} onClick={() => { void navigator.clipboard.writeText(state.formula); setToast("Formula copied."); }}>Copy formula</Button>
         <Button variant="secondary" iconRight={false} onClick={() => { void navigator.clipboard.writeText(JSON.stringify(s, null, 2)); setToast("Copied."); }}>Copy breakdown</Button>
-      </div>
+      </Toolbar>
       <h2 className="mt-10 text-[20px] font-medium">What this is not</h2>
       <p className="mt-2 text-[var(--op-muted)]">It does not include travel, missed jobs, legal costs, or model API spend. It does not claim that a real Bavarian firm would save this amount.</p>
       <Link href="/app/settings/company#economics" className="mt-4 inline-block text-[var(--op-mint)]">Edit the rates in Company settings</Link>
     </div>
+  );
+}
+
+
+function SettingsNav({ current }: { current: string }) {
+  const items = [
+    ["/app/settings", "Overview"],
+    ["/app/settings/company", "Company"],
+    ["/app/settings/llm", "LLM provider"],
+    ["/app/settings/agents", "Agents"],
+    ["/app/settings/appearance", "Appearance"],
+  ] as const;
+  return (
+    <nav className="-mx-1 mb-6 flex gap-1 overflow-x-auto pb-1" aria-label="Settings">
+      {items.map(([href, label]) => {
+        const active = current === href || (href !== "/app/settings" && current.startsWith(href));
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-[6px] px-3 text-[14px] sm:h-9 ${active ? "bg-white/5 text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -614,7 +646,8 @@ export function SettingsIndex() {
   return (
     <div>
       <h1 className="text-[32px] font-medium">Settings</h1>
-      <div className="mt-8 grid gap-3 md:grid-cols-2">
+      <SettingsNav current="/app/settings" />
+      <div className="mt-2 grid gap-3 md:grid-cols-2">
         {cards.map(([href, t, b]) => (
           <Link key={href} href={href} className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 hover:bg-white/5">
             <h2 className="text-[20px] font-medium">{t}</h2>
@@ -733,6 +766,7 @@ export function SettingsCompany() {
       }}
     >
       <h1 className="text-[32px] font-medium">Company</h1>
+      <SettingsNav current="/app/settings/company" />
       {(["name", "shortName", "tagline", "street", "plz", "city", "state", "phone", "email", "website"] as const).map((key) => (
         <label key={key} className="block">
           {key === "name" ? "Display name" : key === "shortName" ? "Short name" : key === "plz" ? "PLZ" : key[0].toUpperCase() + key.slice(1)}
@@ -822,6 +856,7 @@ export function SettingsLlm() {
   return (
     <div className="max-w-xl space-y-4">
       <h1 className="text-[32px] font-medium">LLM provider</h1>
+      <SettingsNav current="/app/settings/llm" />
       {provider === "stub" && <p className="rounded-[3px] bg-[var(--op-mint-dim)] p-3 text-[13px] text-[var(--op-mint)]">The recorded demo should stay on the stub unless you accept a non-reproducible run.</p>}
       {(["stub", "openai", "anthropic"] as const).map((id) => (
         <label key={id} className="block">
@@ -865,7 +900,8 @@ export function SettingsAgents() {
   return (
     <div>
       <h1 className="text-[32px] font-medium">Agents</h1>
-      <table className="mt-6 w-full max-w-xl text-left">
+      <SettingsNav current="/app/settings/agents" />
+      <table className="mt-2 w-full max-w-xl text-left">
         <thead><tr className="text-[13px] text-[var(--op-muted)]"><th>Agent</th><th>Status</th><th>v1</th></tr></thead>
         <tbody>
           <tr className="h-12 border-t border-[var(--op-frame-border)]">
@@ -894,6 +930,7 @@ export function SettingsAppearance() {
   return (
     <div className="max-w-xl space-y-4">
       <h1 className="text-[32px] font-medium">Appearance</h1>
+      <SettingsNav current="/app/settings/appearance" />
       {["Dark (default)", "Light", "Match system"].map((t) => (
         <label key={t} className="block"><input type="radio" name="theme" checked={theme === t} onChange={() => setTheme(t)} /> {t}</label>
       ))}

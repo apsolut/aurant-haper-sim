@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Badge, Button, Dialog, EmptyState, SegmentedEdge } from "@/components/ui/ui";
+import { Badge, Button, Dialog, EmptyState, SegmentedEdge, ScrollTable, Toolbar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro } from "@/lib/format";
 
@@ -75,7 +75,7 @@ export function Dashboard() {
             One deployed agent · Lead qualifier & booker · {state.providerId === "stub" ? "Stub" : `Live model · ${state.agentModeLabel}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <Toolbar>
           <Button variant="secondary" onClick={() => setInjectOpen(true)} iconRight={false}>
             Inject edge case
           </Button>
@@ -89,7 +89,7 @@ export function Dashboard() {
           >
             Copy euro formula
           </Button>
-        </div>
+        </Toolbar>
       </div>
 
       {showBanner && (
@@ -195,7 +195,7 @@ export function Dashboard() {
           {state.appointments.length === 0 ? (
             <p className="mt-4 text-[var(--op-muted)]">No bookings in this seed yet.</p>
           ) : (
-            <table className="mt-4 w-full text-left text-[14px]">
+            <ScrollTable className="mt-4">
               <thead className="text-[13px] font-semibold text-[var(--op-muted)]">
                 <tr>
                   <th className="py-2">When</th>
@@ -217,14 +217,14 @@ export function Dashboard() {
                   );
                 })}
               </tbody>
-            </table>
+            </ScrollTable>
           )}
         </div>
       </div>
 
       {injectOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={() => setInjectOpen(false)}>
-          <div className="max-h-[80vh] w-[560px] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[80vh] w-[min(560px,calc(100vw-32px))] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-[24px] font-medium">Inject edge case</h2>
             <ul className="mt-4 space-y-2">
               {state.injectCases.map((c) => (
@@ -258,7 +258,7 @@ export function Dashboard() {
 
       {tour !== null && (
         <div className="fixed inset-0 z-50 bg-black/40">
-          <div className="absolute left-1/2 top-24 w-[420px] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]">
+          <div className="absolute left-1/2 top-24 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]">
             {tour === 0 && (
               <>
                 <h2 className="text-[24px] font-medium">This clock is the firm.</h2>
@@ -277,7 +277,7 @@ export function Dashboard() {
                 <p className="mt-2 text-[var(--op-muted)]">Injection, legal threats and out-of-area requests land here. Open a row to see the trace and the grade.</p>
               </>
             )}
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               {tour > 0 && <Button variant="ghost" onClick={() => setTour(tour - 1)} iconRight={false}>Back</Button>}
               <Button variant="ghost" onClick={finishTour} iconRight={false}>Skip tour</Button>
               {tour < 2 ? (
