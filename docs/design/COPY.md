@@ -56,13 +56,15 @@ Headline: `Prove the agent can survive a Bavarian Monday.`
 
 Subline: `A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three customers write in. One deployed agent qualifies, books, or escalates. Every move is graded — including the ones that should fail.`
 
-Primary CTA: `Open the live dashboard →`
+Primary CTA (every marketing surface that goes to `/app`): `Open live dashboard`
 
-Secondary CTA: `Talk about an install`
+Secondary hero CTA: `Watch the 3-minute demo` (opens the recorded demo video in a modal; does not go to `/app`)
 
-Nav CTA (compact, to stay on one line): `Open dashboard` (arrow from the primary button). Hero and page CTAs keep `Open the live dashboard →`.
+Header: nav links are `How it works` and `AI Agent Install`. The only dashboard control in the header is the primary button `Open live dashboard`. Do not also put a `Live dashboard` text link next to it.
 
-Nav links: `How it works` `Live dashboard` `AI Agent Install`
+Closing CTA: `Talk about an install` (goes to `/install`, not `/app`)
+
+Product preview: the hero frame is a non-scrolling product shot of four KPI tiles and the last live-feed events. The whole frame is a link labelled `Open live dashboard`. It must not embed a scrollable `/app` iframe or the onboarding tour.
 
 Persona section heading: `The recorded demo is these three people.`
 
@@ -92,7 +94,7 @@ Closing CTA: `Talk about an install →`
 
 Footer columns: `PRODUCT` `DEMO` `SERVICE` `LEGAL` `ALEK`
 
-Footer links: How it works, Live dashboard, Metrics formula, Scenarios, Company site, AI Agent Install, What is in v1, What comes later, Imprint, Privacy, Disclaimer, apsolut, Contact.
+Footer links: How it works, Open live dashboard, Metrics formula, Scenarios, Company site, AI Agent Install, What is in v1, What comes later, Imprint, Privacy, Disclaimer, apsolut, Contact. If `/app` appears in more than one footer column, the label is always `Open live dashboard`.
 
 FAQ: see SCREENS.md `/`.
 
@@ -213,7 +215,7 @@ Pause agent: title `Pause the lead qualifier?` body `New tickets will pile up un
 
 ### Onboarding
 
-See FLOWS.md / SCREENS.md. Buttons: `Next` `Back` `Skip tour` `Done`.
+See FLOWS.md / SCREENS.md. Buttons: `Next` `Back` `Skip tour` `Done`, plus a primary action that always does something visible: `Start the simulation` when the clock is idle, or `Open the live feed` when it is already running. Every action closes the step or the tour and shows a toast. The tour is not shown in an embedded preview.
 
 ### 404 / error
 

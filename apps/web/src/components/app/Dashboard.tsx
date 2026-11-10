@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Dialog, EmptyState, SegmentedEdge, ScrollTable, Toolbar } from "@/components/ui/ui";
@@ -9,18 +10,26 @@ import { berlinHm, formatEuro } from "@/lib/format";
 
 export function Dashboard() {
   const { state, error, refresh, act, setToast, flash, loading } = useSim();
+  const router = useRouter();
   const [injectOpen, setInjectOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [tour, setTour] = useState<number | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("chrome") === "embedded") return;
     const dismissed = localStorage.getItem("ahs.onboarding.dismissed");
     if (params.get("tour") === "demo" || !dismissed) setTour(0);
     if (params.get("tour") === "grade") {
-      void act({ action: "runToEnd" }).then(() => {
-        const stadler = state?.tickets.find((t) => t.personaName.includes("Stadler"));
-        if (stadler) window.location.href = `/app/traces/${stadler.id}`;
+      void act({ action: "runToEnd" }).then((snap) => {
+        const stadler = snap?.tickets.find((t) => t.personaName.includes("Stadler"));
+        if (stadler) {
+          setToast("Opening Sepp Stadler's graded trace.");
+          router.push(`/app/traces/${stadler.id}`);
+        } else {
+          setToast("No graded trace was ready yet. Open the live feed to watch the morning play out.");
+          router.push("/app/feed");
+        }
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -30,6 +39,27 @@ export function Dashboard() {
     localStorage.setItem("ahs.onboarding.dismissed", "1");
     setTour(null);
   }
+
+  const alreadyRunning = Boolean(state?.playing || (state?.kpis.tickets ?? 0) > 0);
+
+  function skipTour() {
+    finishTour();
+    setToast(alreadyRunning ? "Tour skipped. The simulation is already running." : "Tour skipped. Start the simulation when you want the morning to begin.");
+  }
+
+  async function startOrOpenFeed() {
+    if (alreadyRunning) {
+      finishTour();
+      setToast("The simulation is already running. Here's the live feed.");
+      router.push("/app/feed");
+      return;
+    }
+    await act({ action: "play" });
+    finishTour();
+    setToast("Simulation playing. The first customer will write in shortly.");
+  }
+
+  const primaryTourLabel = alreadyRunning ? "Open the live feed" : "Start the simulation";
 
   if (error && !state) {
     return (
@@ -256,35 +286,47 @@ export function Dashboard() {
         }}
       />
 
-      {tour !== null && (
-        <div className="fixed inset-0 z-50 bg-black/40">
-          <div className="absolute left-1/2 top-24 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]">
+      {tour !== null && state && !loading && (
+        <div className="fixed inset-0 z-50 bg-black/50" onClick={skipTour} role="presentation">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="welcome-title"
+            data-testid="welcome-dialog"
+            className="absolute left-1/2 top-24 w-[min(440px,calc(100vw-32px))] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]"
+            onClick={(e) => e.stopPropagation()}
+          >
             {tour === 0 && (
               <>
-                <h2 className="text-[24px] font-medium">This clock is the firm.</h2>
-                <p className="mt-2 text-[var(--op-muted)]">Monday 16 November 2026, 07:30, Europe/Berlin. Press Play to let the three customers write in.</p>
+                <h2 id="welcome-title" className="text-[24px] font-medium">This clock is the firm.</h2>
+                <p className="mt-2 text-[var(--op-muted)]">
+                  {alreadyRunning
+                    ? "The clock is already running, and this morning's tickets are in. Open the live feed to see the agent work."
+                    : "Monday 16 November 2026, 07:30, Europe/Berlin. Start the simulation to let the three customers write in."}
+                </p>
               </>
             )}
             {tour === 1 && (
               <>
-                <h2 className="text-[24px] font-medium">These four numbers are the demo.</h2>
+                <h2 id="welcome-title" className="text-[24px] font-medium">These four numbers are the demo.</h2>
                 <p className="mt-2 text-[var(--op-muted)]">Tickets, bookings, mistakes, and euros saved. The euro figure always has a formula.</p>
               </>
             )}
             {tour === 2 && (
               <>
-                <h2 className="text-[24px] font-medium">When something odd happens, open it.</h2>
+                <h2 id="welcome-title" className="text-[24px] font-medium">When something odd happens, open it.</h2>
                 <p className="mt-2 text-[var(--op-muted)]">Injection, legal threats and out-of-area requests land here. Open a row to see the trace and the grade.</p>
               </>
             )}
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               {tour > 0 && <Button variant="ghost" onClick={() => setTour(tour - 1)} iconRight={false}>Back</Button>}
-              <Button variant="ghost" onClick={finishTour} iconRight={false}>Skip tour</Button>
+              <Button variant="ghost" onClick={skipTour} iconRight={false}>Skip tour</Button>
               {tour < 2 ? (
-                <Button onClick={() => setTour(tour + 1)} iconRight={false}>Next</Button>
+                <Button variant="secondary" onClick={() => setTour(tour + 1)} iconRight={false}>Next</Button>
               ) : (
-                <Button onClick={finishTour} iconRight={false}>Done</Button>
+                <Button variant="secondary" onClick={() => { finishTour(); setToast("Tour finished. You're on the dashboard."); }} iconRight={false}>Done</Button>
               )}
+              <Button onClick={() => void startOrOpenFeed()} iconRight={false}>{primaryTourLabel}</Button>
             </div>
           </div>
         </div>

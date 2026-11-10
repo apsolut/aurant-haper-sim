@@ -18,6 +18,7 @@ export function Button({
   title,
   external,
   ariaLabel,
+  dataCta,
 }: {
   variant?: "primary" | "secondary" | "ghost" | "destructive" | "notdienst";
   size?: "md" | "sm";
@@ -32,6 +33,7 @@ export function Button({
   title?: string;
   external?: boolean;
   ariaLabel?: string;
+  dataCta?: "primary" | "secondary";
 }) {
   const h = size === "sm" ? "h-9 px-2.5 text-[13px] sm:h-7" : "h-11 px-4 text-[16px] leading-[22px] sm:h-9";
   const radius = variant === "primary" || variant === "destructive" || variant === "notdienst" ? "rounded-[4px]" : "rounded-[6px]";
@@ -44,7 +46,7 @@ export function Button({
     destructive: "bg-[var(--op-error-dim)] text-[var(--op-error)] border border-[color-mix(in_srgb,var(--op-error)_40%,transparent)]",
     notdienst: "bg-[var(--w-notdienst)] text-white font-medium h-11",
   };
-  const cls = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${h} ${radius} ${vis[variant]} disabled:opacity-45 disabled:cursor-not-allowed ${className}`;
+  const cls = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${h} ${radius} ${vis[variant]} focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--op-mint)] disabled:opacity-45 disabled:cursor-not-allowed ${className}`;
   const content = (
     <>
       {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
@@ -55,19 +57,19 @@ export function Button({
   if (href) {
     if (external) {
       return (
-        <a href={href} className={cls} title={title} aria-label={ariaLabel} target={href.startsWith("http") || href.startsWith("/world") ? undefined : undefined}>
+        <a href={href} className={cls} title={title} aria-label={ariaLabel} data-cta={dataCta} target={href.startsWith("http") || href.startsWith("/world") ? undefined : undefined}>
           {content}
         </a>
       );
     }
     return (
-      <Link href={href} className={cls} title={title} aria-label={ariaLabel} aria-disabled={disabled}>
+      <Link href={href} className={cls} title={title} aria-label={ariaLabel} aria-disabled={disabled} data-cta={dataCta}>
         {content}
       </Link>
     );
   }
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading} title={title} aria-label={ariaLabel}>
+    <button type={type} className={cls} onClick={onClick} disabled={disabled || loading} aria-busy={loading} title={title} aria-label={ariaLabel} data-cta={dataCta}>
       {content}
     </button>
   );
@@ -248,7 +250,7 @@ export function Dialog({
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="fixed right-4 z-40 w-80 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-4 py-3 text-[13px] shadow-[var(--shadow-raise)] bottom-[52px]">
+    <div role="status" aria-live="polite" data-testid="toast" className="fixed right-4 z-[60] w-80 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-4 py-3 text-[13px] shadow-[var(--shadow-raise)] bottom-[52px]">
       <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--op-mint)]">Done</div>
       <div className="mt-1 text-[var(--op-text-soft)]">{message}</div>
     </div>

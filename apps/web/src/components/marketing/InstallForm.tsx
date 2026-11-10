@@ -43,7 +43,7 @@ export function InstallForm() {
           Alek (Aleksandar Perisic, apsolut) installs and evaluates operators for inbox, booking and back office. This simulator is the public proof.
         </p>
         <div className="mt-8 flex flex-col gap-2 text-[var(--op-mint)]">
-          <Link href="/app">Open the live dashboard</Link>
+          <Link href="/app">Open live dashboard</Link>
           <Link href="/how-it-works">Read how the grader works</Link>
         </div>
       </div>

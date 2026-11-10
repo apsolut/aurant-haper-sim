@@ -40,7 +40,7 @@ export default function Page() {
         </section>
       </div>
       <div className="mt-16">
-        <Button href="/app">Open the live dashboard →</Button>
+        <Button href="/app" dataCta="primary">Open live dashboard</Button>
       </div>
     </div>
   );

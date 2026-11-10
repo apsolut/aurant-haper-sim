@@ -422,9 +422,9 @@ export function AppShell({ children, embedded = false }: { children: React.React
               ))}
               <div className="px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-[var(--op-muted)]">Simulation</div>
               {[
-                ["Play", () => act({ action: "play" })],
-                ["Pause", () => act({ action: "pause" })],
-                ["Jump to next event", () => act({ action: "jump" })],
+                ["Play", () => { void act({ action: "play" }); setToast("Simulation playing."); }],
+                ["Pause", () => { void act({ action: "pause" }); setToast("Simulation paused."); }],
+                ["Jump to next event", () => { void act({ action: "jump" }); setToast("Jumped to the next event."); }],
                 ["Reset seed…", () => setResetOpen(true)],
               ].map(([label, fn]) => (
                 <button
