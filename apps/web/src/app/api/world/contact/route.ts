@@ -1,4 +1,5 @@
 import { getRuntime } from "@aurant-haper/sim";
+import { postWorker, usesExternalClock } from "@/lib/backend";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -13,14 +14,19 @@ export async function POST(req: Request) {
   if (!body.name || !body.email || !body.city || !body.message) {
     return NextResponse.json({ error: "Bitte Name, E-Mail, Ort und Nachricht ausfüllen." }, { status: 400 });
   }
-  getRuntime().inboundFromWorld({
+  const payload = {
     name: body.name,
     email: body.email,
     phone: body.phone,
     city: body.city,
-    channel: "email",
+    channel: "email" as const,
     subject: body.topic ? `Kontakt: ${body.topic}` : "Kontaktformular",
     body: body.message,
-  });
+  };
+  if (usesExternalClock()) {
+    const { status, json } = await postWorker("/world/inbound", payload);
+    return NextResponse.json(json, { status });
+  }
+  getRuntime().inboundFromWorld(payload);
   return NextResponse.json({ ok: true });
 }

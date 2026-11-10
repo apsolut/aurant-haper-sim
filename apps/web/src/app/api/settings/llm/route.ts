@@ -1,8 +1,8 @@
-import { llmKeyStatus, testLlmConnection, type LlmProviderId } from "@aurant-haper/sim";
+import { llmKeyStatus, openaiModel, testLlmConnection, type LlmProviderId } from "@aurant-haper/sim";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  return NextResponse.json(llmKeyStatus());
+  return NextResponse.json({ ...llmKeyStatus(), openaiModel: openaiModel() });
 }
 
 export async function POST(req: Request) {

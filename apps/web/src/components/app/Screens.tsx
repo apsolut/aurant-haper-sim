@@ -811,7 +811,7 @@ export function SettingsCompany() {
 export function SettingsLlm() {
   const { state, setToast, refresh } = useSim();
   const [provider, setProvider] = useState(state?.providerId ?? "stub");
-  const [keys, setKeys] = useState<{ openaiConfigured?: boolean; anthropicConfigured?: boolean; note?: string } | null>(null);
+  const [keys, setKeys] = useState<{ openaiConfigured?: boolean; anthropicConfigured?: boolean; openaiModel?: string; note?: string } | null>(null);
   const [testMsg, setTestMsg] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   useEffect(() => {
@@ -832,7 +832,7 @@ export function SettingsLlm() {
       {provider !== "stub" && (
         <>
           <p className="text-[13px] text-[var(--op-muted)]">
-            Model: {provider === "openai" ? "gpt-4o-mini" : "claude-sonnet-4-5"}.{" "}
+            Model: {provider === "openai" ? (keys?.openaiModel || "gpt-4.1-mini") : "claude-sonnet-4-5"}.{" "}
             {configured ? "A server environment key is configured." : "No server key is configured for this provider."}
           </p>
           <p className="text-[13px] text-[var(--op-muted)]">API keys are read only from the server environment (<span className="font-mono">OPENAI_API_KEY</span> / <span className="font-mono">ANTHROPIC_API_KEY</span>). They are never stored in the browser and must not be pasted here.</p>

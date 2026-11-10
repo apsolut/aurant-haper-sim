@@ -1,9 +1,14 @@
 import { getRuntime } from "@aurant-haper/sim";
+import { postWorker, usesExternalClock } from "@/lib/backend";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { name?: string; message?: string; sessionId?: string };
   if (!body.message?.trim()) return NextResponse.json({ error: "empty" }, { status: 400 });
+  if (usesExternalClock()) {
+    const { status, json } = await postWorker("/world/chat", body);
+    return NextResponse.json(json, { status });
+  }
   const rt = getRuntime();
   if (!rt.agentEnabled) {
     return NextResponse.json({

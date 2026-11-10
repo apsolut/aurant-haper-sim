@@ -1,4 +1,5 @@
 import { applyCompanyOverlay, getRuntime, writeSettingsOverlay } from "@aurant-haper/sim";
+import { postWorker, usesExternalClock } from "@/lib/backend";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -11,6 +12,10 @@ export async function POST(req: Request) {
     providerId?: "stub" | "openai" | "anthropic";
     agentEnabled?: boolean;
   };
+  if (usesExternalClock()) {
+    const { status, json } = await postWorker("/settings", body);
+    return NextResponse.json(json, { status });
+  }
   const rt = getRuntime();
   if (body.company || body.economics || body.openingHours || body.serviceArea) {
     const overlay = applyCompanyOverlay({

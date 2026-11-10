@@ -11,6 +11,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const OUT_DIR = path.join(ROOT, "screenshots");
 const BASE = process.env.BASE_URL || "http://127.0.0.1:3000";
+const OUT_NAME = process.env.DEMO_OUT || "demo";
+const PROVIDER = process.env.DEMO_PROVIDER || "";
+const WAIT_MS = Number(process.env.DEMO_WAIT_MS || 30000);
 const WIDTH = 1440;
 const HEIGHT = 900;
 
@@ -33,7 +36,7 @@ async function state() {
   return res.json();
 }
 
-async function waitForTickets(n, timeoutMs = 30000) {
+async function waitForTickets(n, timeoutMs = WAIT_MS) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const s = await state();
@@ -50,6 +53,10 @@ async function main() {
   fs.mkdirSync(tmp, { recursive: true });
 
   await post("reset", { seed: 20261116, scenarios: "demo" });
+  if (PROVIDER) {
+    await post("setProvider", { providerId: PROVIDER });
+    console.log("Provider set to", PROVIDER);
+  }
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
@@ -92,7 +99,7 @@ async function main() {
   await post("speed", { speed: 1 });
   await post("play");
   await page.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" });
-  await waitForTickets(1, 20000);
+  await waitForTickets(1);
   await sleep(4000);
   const firstTicket = await page.evaluate(async () => {
     const s = await fetch("/api/state").then((r) => r.json());
@@ -106,7 +113,7 @@ async function main() {
   // Krüger
   await post("speed", { speed: 5 });
   await page.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" });
-  await waitForTickets(2, 20000);
+  await waitForTickets(2);
   await post("speed", { speed: 1 });
   const kruger = await page.evaluate(async () => {
     const s = await fetch("/api/state").then((r) => r.json());
@@ -120,7 +127,7 @@ async function main() {
   // Stadler + injection
   await post("speed", { speed: 5 });
   await page.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" });
-  await waitForTickets(3, 25000);
+  await waitForTickets(3);
   await post("runToEnd");
   await post("pause");
   const stadler = await page.evaluate(async () => {
@@ -160,6 +167,29 @@ async function main() {
   }
   await page.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" });
 
+  if (process.env.DEMO_SCREENSHOTS) {
+    await sleep(1500);
+    const dash = path.join(OUT_DIR, OUT_NAME === "demo" ? "dashboard.png" : "dashboard-llm.png");
+    const insp = path.join(OUT_DIR, OUT_NAME === "demo" ? "inspector.png" : "inspector-llm.png");
+    await page.setViewportSize({ width: WIDTH, height: HEIGHT });
+    await page.screenshot({ path: dash, fullPage: false });
+    const snap = await state();
+    const inspectId =
+      (snap.tickets || []).find((t) => /Stadler/i.test(t.personaName || ""))?.id ||
+      (snap.tickets || []).find((t) => t.id)?.id;
+    if (inspectId) {
+      await page.goto(`${BASE}/app/inbox/${inspectId}`, { waitUntil: "domcontentloaded" });
+      await sleep(1500);
+      await page.screenshot({ path: insp, fullPage: false });
+    }
+    // Also refresh the canonical dashboard/inspector names when recording LLM mode
+    if (OUT_NAME !== "demo") {
+      fs.copyFileSync(dash, path.join(OUT_DIR, "dashboard.png"));
+      if (fs.existsSync(insp)) fs.copyFileSync(insp, path.join(OUT_DIR, "inspector.png"));
+    }
+    console.log("Wrote screenshots", dash, fs.existsSync(insp) ? insp : "");
+  }
+
   // Hold until ~180s of footage
   const elapsed = Date.now() - started;
   if (elapsed < 170000) await sleep(170000 - elapsed);
@@ -171,8 +201,8 @@ async function main() {
   const webmSrc = video ? await video.path() : null;
   if (!webmSrc || !fs.existsSync(webmSrc)) throw new Error("Playwright did not write a video");
 
-  const webmDest = path.join(OUT_DIR, "demo.webm");
-  const mp4Dest = path.join(OUT_DIR, "demo.mp4");
+  const webmDest = path.join(OUT_DIR, `${OUT_NAME}.webm`);
+  const mp4Dest = path.join(OUT_DIR, `${OUT_NAME}.mp4`);
   fs.copyFileSync(webmSrc, webmDest);
   const ff = spawnSync(
     "ffmpeg",

@@ -1,4 +1,5 @@
 import { getRuntime, type SimSpeed } from "@aurant-haper/sim";
+import { postWorker, usesExternalClock } from "@/lib/backend";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,13 @@ export async function POST(req: Request) {
     seed?: number;
     scenarios?: string;
     injectId?: string;
+    enabled?: boolean;
+    providerId?: string;
   };
+  if (usesExternalClock()) {
+    const { status, json } = await postWorker("/sim", body);
+    return NextResponse.json(json, { status });
+  }
   const rt = getRuntime();
   switch (body.action) {
     case "play":
@@ -36,11 +43,11 @@ export async function POST(req: Request) {
       await rt.runToEnd();
       break;
     case "setAgent":
-      rt.agentEnabled = (body as { enabled?: boolean }).enabled !== false;
+      rt.agentEnabled = body.enabled !== false;
       if (!rt.agentEnabled) rt.emit({ type: "toast", message: "Lead qualifier paused." });
       break;
     case "setProvider":
-      rt.providerId = ((body as { providerId?: string }).providerId as typeof rt.providerId) || "stub";
+      rt.providerId = (body.providerId as typeof rt.providerId) || "stub";
       break;
     default:
       return NextResponse.json({ error: "unknown action" }, { status: 400 });
