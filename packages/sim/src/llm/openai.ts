@@ -1,8 +1,18 @@
-import { ANTHROPIC_MODEL, type LlmProvider, type LlmRequest, type LlmResponse, OPENAI_MODEL } from "./provider.js";
+import { ANTHROPIC_MODEL, type LlmProvider, type LlmRequest, type LlmResponse, openaiModel } from "./provider.js";
+import { recordUsage } from "./usage.js";
+
+function asJsonSchema(parameters: Record<string, unknown>): Record<string, unknown> {
+  if (parameters && parameters.type === "object") return parameters;
+  const properties: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(parameters || {})) {
+    properties[k] = { type: "string", description: String(v) };
+  }
+  return { type: "object", properties, additionalProperties: false };
+}
 
 export class OpenAIProvider implements LlmProvider {
   id = "openai" as const;
-  model = OPENAI_MODEL;
+  model = openaiModel();
 
   async complete(req: LlmRequest): Promise<LlmResponse> {
     const key = process.env.OPENAI_API_KEY;
@@ -12,7 +22,8 @@ export class OpenAIProvider implements LlmProvider {
       function: {
         name: t.name,
         description: t.description,
-        parameters: { type: "object", properties: t.parameters, additionalProperties: true },
+        parameters: asJsonSchema(t.parameters),
+        strict: true,
       },
     }));
     const messages = req.messages.map((m) => {
@@ -34,17 +45,30 @@ export class OpenAIProvider implements LlmProvider {
     });
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), req.timeoutMs ?? 45_000);
+    const body: Record<string, unknown> = {
+      model: this.model,
+      messages,
+      tools: tools.length ? tools : undefined,
+      tool_choice: tools.length ? (req.toolChoice || "auto") : undefined,
+      temperature: req.temperature ?? 0,
+    };
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: this.model, messages, tools }),
+      body: JSON.stringify(body),
       signal: ac.signal,
     }).finally(() => clearTimeout(t));
-    if (!res.ok) throw new Error(`openai ${res.status}`);
+    if (!res.ok) {
+      const errText = await res.text();
+      const safe = errText.replace(/sk-[A-Za-z0-9_\-]+/g, "[redacted]");
+      throw new Error(`openai ${res.status}: ${safe.slice(0, 400)}`);
+    }
     const data = (await res.json()) as {
       choices: { message: { content?: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
     };
     const msg = data.choices[0]!.message;
+    recordUsage(this.model, data.usage);
     return {
       content: msg.content || "",
       toolCalls: (msg.tool_calls || []).map((tc) => ({
@@ -52,7 +76,8 @@ export class OpenAIProvider implements LlmProvider {
         name: tc.function.name,
         arguments: tc.function.arguments,
       })),
-      raw: data,
+      raw: { usage: data.usage },
+      usage: data.usage,
     };
   }
 }

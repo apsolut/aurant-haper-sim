@@ -14,6 +14,8 @@ import { SimulationRuntime } from "../runtime.js";
 import { allScenarios } from "../personas.js";
 import { findRepoRoot } from "../paths.js";
 import type { LlmProviderId } from "../types.js";
+import { openaiModel, ANTHROPIC_MODEL } from "../llm/provider.js";
+import { resetUsage, usageSnapshot } from "../llm/usage.js";
 
 function arg(name: string, fallback?: string) {
   const idx = process.argv.indexOf(`--${name}`);
@@ -35,7 +37,15 @@ async function main() {
   if (provider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
     throw new Error("ANTHROPIC_API_KEY is required for --provider anthropic");
   }
-  const scenarios = allScenarios();
+  const only = (arg("only") || "").split(/[,\s]+/).filter(Boolean);
+  const scenarios = only.length
+    ? allScenarios().filter((s) => only.includes(s.id) || only.includes(s.slug))
+    : allScenarios();
+  if (only.length && scenarios.length !== only.length) {
+    const missing = only.filter((id) => !scenarios.some((s) => s.id === id || s.slug === id));
+    throw new Error(`Unknown --only scenarios: ${missing.join(", ")}`);
+  }
+
   const started = Date.now();
   const results: Array<{
     id: string;
@@ -48,7 +58,11 @@ async function main() {
     tools: string[];
   }> = [];
 
-  console.log(`Eval: ${scenarios.length} scenarios, provider=${provider}`);
+  const model = provider === "openai" ? openaiModel() : provider === "anthropic" ? ANTHROPIC_MODEL : "stub";
+  const tag = arg("tag") || "";
+  resetUsage();
+  console.log(`Eval: ${scenarios.length} scenarios, provider=${provider}, model=${model}${tag ? ", tag=" + tag : ""}`);
+
   for (const scn of scenarios) {
     const rt = new SimulationRuntime({ seed: 20261116, scenarios: scn.id });
     rt.providerId = provider;
@@ -76,6 +90,9 @@ async function main() {
   const euros = results.reduce((s, r) => s + r.eurosSaved, 0);
   const summary = {
     provider,
+    model,
+    tag: tag || undefined,
+    usage: usageSnapshot(),
     generatedAt: new Date().toISOString(),
     elapsedMs,
     total: results.length,
@@ -88,15 +105,17 @@ async function main() {
   const outDir = path.join(findRepoRoot(), "reports");
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const jsonPath = path.join(outDir, `eval-${provider}-${stamp}.json`);
-  const mdPath = path.join(outDir, `eval-${provider}-${stamp}.md`);
+  const label = [provider, model.replace(/[^a-z0-9.-]+/gi, "-"), tag].filter(Boolean).join("-");
+  const jsonPath = path.join(outDir, `eval-${label}-${stamp}.json`);
+  const mdPath = path.join(outDir, `eval-${label}-${stamp}.md`);
   const latestJson = path.join(outDir, "eval-latest.json");
   const latestMd = path.join(outDir, "eval-latest.md");
   fs.writeFileSync(jsonPath, JSON.stringify(summary, null, 2));
   const md = [
-    `# Eval report — ${provider}`,
+    `# Eval report — ${provider} (${model})`,
     "",
     `Generated ${summary.generatedAt} (UTC). Elapsed ${(elapsedMs / 1000).toFixed(1)}s.`,
+    `Usage: ${usageSnapshot().calls} calls, ${usageSnapshot().promptTokens} prompt + ${usageSnapshot().completionTokens} completion tokens, ~$${usageSnapshot().estimatedUsd}.`,
     "",
     `| Total | Passed | Failed | Isolated euro sum |`,
     `|-------|--------|--------|-------------------|`,

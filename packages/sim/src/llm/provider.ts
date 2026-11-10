@@ -15,12 +15,15 @@ export interface LlmRequest {
   messages: LlmMessage[];
   tools: LlmToolDef[];
   timeoutMs?: number;
+  temperature?: number;
+  toolChoice?: "auto" | "none" | "required";
 }
 
 export interface LlmResponse {
   content: string;
   toolCalls: { id: string; name: string; arguments: string }[];
   raw?: unknown;
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 }
 
 export interface LlmProvider {
@@ -52,7 +55,13 @@ export function assertProviderConfig(id: "stub" | "openai" | "anthropic") {
   if (id === "anthropic" && !process.env.ANTHROPIC_API_KEY) throw new MissingKeyError("anthropic");
 }
 
-export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+export function openaiModel(): string {
+  return process.env.OPENAI_MODEL || "gpt-4.1-mini";
+}
+
+/** Resolved at import time for simple callers; prefer openaiModel() so env changes apply. */
+export const OPENAI_MODEL = openaiModel();
+
 export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
 
 export async function createProvider(id: "stub" | "openai" | "anthropic"): Promise<LlmProvider> {
