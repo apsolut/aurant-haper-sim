@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Calendar,
@@ -42,6 +42,65 @@ const NAV = [
 ];
 
 
+
+function parseClock(readout: string) {
+  const m = readout.trim().match(/^(\w{3})\s+(\d{1,2})\s+(\w{3})\s+(\d{4})\s+(\d{2}:\d{2})$/);
+  if (!m) {
+    const time = readout.trim().split(/\s+/).at(-1) || readout;
+    return { full: readout, noday: readout, time };
+  }
+  const [, weekday, day, month, year, time] = m;
+  return {
+    full: `${weekday} ${day} ${month} ${year}  ${time}`,
+    noday: `${day} ${month} ${year}  ${time}`,
+    time,
+  };
+}
+
+function SimClock({ readout, zone }: { readout: string; zone: string }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const [level, setLevel] = useState<0 | 1 | 2>(2);
+  const parts = useMemo(() => parseClock(readout), [readout]);
+  const fullTitle = `${parts.full} ${zone}`;
+
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    const label = labelRef.current;
+    if (!host || !label) return;
+    const probe = document.createElement("span");
+    probe.className = label.className;
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;white-space:nowrap;visibility:hidden;pointer-events:none;";
+    document.body.appendChild(probe);
+    const widthOf = (text: string) => {
+      probe.textContent = text;
+      return probe.offsetWidth;
+    };
+    const fit = () => {
+      const avail = host.clientWidth;
+      const w0 = widthOf(`${parts.full} ${zone}`);
+      const w1 = widthOf(`${parts.noday} ${zone}`);
+      setLevel(w0 <= avail ? 0 : w1 <= avail ? 1 : 2);
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(host);
+    fit();
+    return () => {
+      ro.disconnect();
+      probe.remove();
+    };
+  }, [parts, zone]);
+
+  const visible = level === 0 ? parts.full : level === 1 ? parts.noday : parts.time;
+  return (
+    <div ref={hostRef} className="min-w-[7.5rem] flex-1">
+      <span ref={labelRef} className="block whitespace-nowrap font-mono text-[13px] tabular-nums sm:text-[16px]" title={fullTitle}>
+        {visible} <span className="text-[var(--op-muted)]">{zone}</span>
+      </span>
+    </div>
+  );
+}
+
 function NavLinks({
   path,
   collapsed,
@@ -69,7 +128,7 @@ function NavLinks({
             className={`mb-0.5 flex h-9 items-center gap-2 rounded-[6px] px-2 text-[14px] font-medium whitespace-nowrap ${active ? "bg-white/5 text-white" : "text-[var(--op-muted)] hover:bg-white/5 hover:text-white"}`}
           >
             <Icon className="size-4 shrink-0" strokeWidth={1.75} />
-            {!collapsed && <span className="min-w-0 flex-1 truncate">{n.label}</span>}
+            {!collapsed && <span className="whitespace-nowrap">{n.label}</span>}
             {!collapsed && badge > 0 && (
               <span className="rounded-full bg-[var(--op-mint-dim)] px-1.5 font-mono text-[11px] text-[var(--op-mint)]">
                 {badge}
@@ -208,19 +267,15 @@ export function AppShell({ children, embedded = false }: { children: React.React
             >
               <Menu className="size-5" />
             </button>
-            <div id="sim-clock" className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <div id="sim-clock" className="flex min-w-[11rem] flex-1 items-center gap-2 sm:gap-3">
               <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.1em] text-[var(--op-mint)]">SIM</span>
-              <span className="flex min-w-0 items-baseline gap-1 font-mono text-[13px] tabular-nums sm:text-[16px]" title={`${state?.clockReadout ?? "Mon 16 Nov 2026  07:30"} ${state?.clockZone ?? "CET"}`}>
-                <span className="whitespace-nowrap sm:hidden">{(state?.clockReadout ?? "07:30").trim().split(/\s+/).at(-1)}</span>
-                <span className="hidden min-w-0 truncate sm:inline">{state?.clockReadout ?? "Mon 16 Nov 2026  07:30"}</span>
-                <span className="hidden shrink-0 text-[var(--op-muted)] sm:inline">{state?.clockZone ?? "CET"}</span>
-              </span>
+              <SimClock readout={state?.clockReadout ?? "Mon 16 Nov 2026  07:30"} zone={state?.clockZone ?? "CET"} />
               <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--op-raised)] px-2 py-0.5 text-[12px] sm:inline-flex">
                 <span className={`size-2 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`} />
                 {state?.playing ? "Playing" : "Paused"}
               </span>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-2 lg:w-auto">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -260,6 +315,11 @@ export function AppShell({ children, embedded = false }: { children: React.React
               <Button variant="secondary" onClick={() => setResetOpen(true)} iconRight={false} title="Reset seed" ariaLabel="Reset seed">
                 <RotateCcw className="size-4" /> <span className="hidden md:inline">Reset seed…</span>
               </Button>
+              <span className="hidden lg:inline-flex xl:hidden">
+                <Button variant="ghost" href="/world" iconRight={false} title="View company site" ariaLabel="View company site">
+                  <Globe className="size-4" />
+                </Button>
+              </span>
               <span className="hidden xl:inline-flex">
                 <Button variant="ghost" href="/world" iconRight={false}>
                   View company site

@@ -150,6 +150,55 @@ export async function collectLayoutIssues(page: Page) {
       if (r.width > vw + 1) issues.push({ kind: "dialog-overflow", detail: `${Math.round(r.width)} > ${vw}` });
     }
 
+    function isEllipsisTruncated(el: HTMLElement) {
+      const s = getComputedStyle(el);
+      const clipped =
+        s.textOverflow === "ellipsis" ||
+        el.classList.contains("truncate") ||
+        /(?:^| )truncate(?: |$)/.test(el.className) ||
+        s.overflowX === "hidden" ||
+        s.overflow === "hidden";
+      return clipped && el.scrollWidth > el.clientWidth + 1;
+    }
+
+    if (location.pathname.startsWith("/app") && !location.search.includes("chrome=embedded")) {
+      const clock = document.querySelector("#sim-clock") as HTMLElement | null;
+      if (clock && isVisible(clock)) {
+        const text = labelOf(clock);
+        if (!/\d{2}:\d{2}/.test(text)) {
+          issues.push({ kind: "clock-truncated", detail: `time missing from “${text}”` });
+        }
+        if (/…|\.\.\./.test(text)) {
+          issues.push({ kind: "clock-truncated", detail: `ellipsis in “${text}”` });
+        }
+        for (const node of [clock, ...clock.querySelectorAll("*")]) {
+          const h = node as HTMLElement;
+          if (!isVisible(h) || h.closest("[aria-hidden='true']")) continue;
+          if (h.scrollWidth > h.clientWidth + 1) {
+            issues.push({ kind: "label-truncated", detail: `clock “${labelOf(h)}” scroll=${h.scrollWidth} client=${h.clientWidth}` });
+          }
+        }
+      }
+      const siteVisible = [...document.querySelectorAll("header a, header button")].some((el) => {
+        const label = ((el as HTMLElement).getAttribute("aria-label") || "") + " " + ((el as HTMLElement).innerText || "");
+        return /view company site/i.test(label) && isVisible(el);
+      });
+      if (vw >= 1024 && !siteVisible) {
+        issues.push({ kind: "missing-control", detail: "View company site is not reachable in the header" });
+      }
+    }
+
+    const labelRoots = document.querySelectorAll(
+      "header button, header a, header [id='sim-clock'], aside nav a, aside nav button, nav[aria-label] a, nav[aria-label] button",
+    );
+    for (const el of labelRoots) {
+      if (!isVisible(el)) continue;
+      const h = el as HTMLElement;
+      if (isEllipsisTruncated(h) || [...h.querySelectorAll("*")].some((c) => isVisible(c) && isEllipsisTruncated(c as HTMLElement))) {
+        issues.push({ kind: "label-truncated", detail: `${labelOf(h)} scroll=${h.scrollWidth} client=${h.clientWidth}` });
+      }
+    }
+
     return issues;
   });
 }
@@ -174,7 +223,20 @@ for (const width of widths) {
         continue;
       }
       await expect(page.getByText(FOOTER).first()).toBeVisible();
-      await page.waitForTimeout(150);
+      if (path.startsWith("/app")) {
+        await page.locator("#sim-clock").waitFor({ state: "visible", timeout: 10_000 });
+        await page.waitForFunction(() => {
+          const clock = document.querySelector("#sim-clock") as HTMLElement | null;
+          if (!clock) return false;
+          const text = (clock.innerText || "").replace(/\s+/g, " ");
+          if (!/\d{2}:\d{2}/.test(text) || /…|\.\.\./.test(text)) return false;
+          const label = clock.querySelector("span.tabular-nums, .tabular-nums") as HTMLElement | null;
+          const el = (label || clock) as HTMLElement;
+          return el.scrollWidth <= el.clientWidth + 1;
+        }, undefined, { timeout: 5_000 }).catch(() => {});
+      } else {
+        await page.waitForTimeout(150);
+      }
       const issues = await collectLayoutIssues(page);
       for (const issue of issues) {
         failures.push(`${path} @${width} ${issue.kind}: ${issue.detail}`);

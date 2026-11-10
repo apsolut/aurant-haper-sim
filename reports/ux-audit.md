@@ -13,7 +13,7 @@ Visual direction stayed locked to the existing design system (dark CodeRabbit/Ax
 | # | Where | Issue | Fix |
 |---|---|---|---|
 | 1 | Shared `Button` | Fixed height (`h-9`) but text could wrap inside the chip. “Reset seed…”, “View company site”, “Open the live dashboard →”, “Open tickets” broke onto two lines. | `whitespace-nowrap shrink-0` on every button. Mobile height is 44px (`h-11`), desktop stays 36px (`sm:h-9`). |
-| 2 | Console header at 1024 and below | Clock, Play, speed, Reset, View company site, and ⌘K fought for one row. Labels wrapped and overlapped the clock. | Toolbar is `shrink-0` and nowrap. “View company site” only from `xl`. Reset/Play/⌘K drop to icon-only on small screens (accessible name kept). Clock truncates the date and, below `sm`, shows time only (`11:02`). CET stays visible from `sm` up. |
+| 2 | Console header at 1024 and below | Clock, Play, speed, Reset, View company site, and ⌘K fought for one row. Labels wrapped and overlapped the clock. A first fix used CSS ellipsis on the clock (`Mon 16 Nov 2026 11:… CET`), which cut off the time — worse than wrapping. | Toolbar is `shrink-0` and nowrap. Below `lg` the toolbar wraps onto its own row so the clock is never crushed. The clock **never truncates**: it measures the cluster and steps full readout → drop weekday → `HH:MM` + zone, always with `tabular-nums`. “View company site” is a globe icon with a tooltip at `lg` (1024) and a text button from `xl`. Reset stays **Reset seed…** because it opens a confirm dialog. Play/Reset/⌘K drop to icon-only on small screens (accessible name kept). |
 | 3 | `hidden lg:inline-flex` on “View company site” | Button’s base `inline-flex` beat Tailwind `hidden`, so the link showed and wrapped even at 390. | Render it in an `xl:inline-flex` wrapper instead of fighting utilities. |
 | 4 | Marketing header at 1024 | Nav CTA “Open the live dashboard →” wrapped. | Compact header label **Open dashboard** (arrow from the primary button). Hero and closing CTAs keep the long line. Desktop nav starts at `lg`, hamburger below that. |
 | 5 | Badges | “In catchment” could wrap in tight table cells. | `whitespace-nowrap shrink-0` on `Badge`. |
@@ -60,15 +60,20 @@ Visual direction stayed locked to the existing design system (dark CodeRabbit/Ax
 ## Test results (10 Nov 2026, Europe/Berlin)
 
 - `npm run typecheck` — pass (packages/sim + apps/web).
-- Playwright `e2e/ux-layout.spec.ts` — 5/5 pass (layout at 1440, 1024, 768, 390; focus ring). The test walks every marketing, console, and world route and fails on control text wrap, horizontal page overflow, clipped/truncated legal footer, uncontained table overflow, missing mobile nav, undersized mobile chrome targets, and dialogs wider than the viewport.
+- Playwright `e2e/ux-layout.spec.ts` — 5/5 pass (layout at 1440, 1024, 768, 390; focus ring). The test walks every marketing, console, and world route and fails on control text wrap, label ellipsis (`scrollWidth > clientWidth`) on the sim clock, header buttons, and nav, a missing “View company site” control at ≥1024, horizontal page overflow, clipped/truncated legal footer, uncontained table overflow, missing mobile nav, undersized mobile chrome targets, and dialogs wider than the viewport.
 - Playwright `e2e/smoke.spec.ts` — 30/30 pass (routes, footer sentence, 404, redirects).
 - `npm run build` — pass (Next.js 15 production build of apps/web).
 
 ## Comparison images and best after shots
 
-- `screenshots/ux-audit/compare-header-1024.png` — wrapped Reset / View company site vs one-line toolbar.
+- `screenshots/ux-audit/compare-header-1024.png` — wrapped Reset / View company site vs a one-line toolbar whose clock shows a full `11:02 CET` (no ellipsis) and a globe icon for “View company site”. Regenerated after the clock-stepping fix.
 - `screenshots/ux-audit/compare-landing-header-1024.png` — wrapped “Open the live dashboard →” vs “Open dashboard”.
 - `screenshots/ux-audit/compare-dashboard-768.png` — crushed header + sidebar vs hamburger console.
 - `screenshots/ux-audit/compare-dashboard-390.png` — wrapped header and clipped footer vs compact clock and readable footer.
 - `screenshots/ux-audit/compare-inbox-768.png` — four-pane crush vs folder pills + list.
 - Best after: `screenshots/ux-audit/after/1440/app-dashboard-viewport.png`, `screenshots/ux-audit/after/390/app-dashboard-viewport.png`, `screenshots/ux-audit/after/390/landing-viewport.png`, `screenshots/ux-audit/after/1440/landing-viewport.png`.
+
+
+## Follow-up (same day, Europe/Berlin)
+
+CSS ellipsis on the sim clock at 1024 was rejected: the time must never be cut off. `SimClock` now measures candidate strings with an off-document probe and steps the format. Layout tests assert `HH:MM` is present, no `…` appears, and clock/button/nav labels are not ellipsis-truncated. Typecheck, layout, smoke, and production build were re-run and passed after this change.
