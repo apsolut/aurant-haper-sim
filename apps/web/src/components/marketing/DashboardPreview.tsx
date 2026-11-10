@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, SegmentedEdge } from "@/components/ui/ui";
 import { berlinHm, formatEuro } from "@/lib/format";
+import { CountUp, useFreshIds } from "@/lib/motion";
 import type { Snapshot } from "@/lib/types";
 
 /**
@@ -44,13 +45,14 @@ export function DashboardPreview() {
   }, []);
 
   const kpis = [
-    { label: "Tickets handled", value: String(state?.kpis.tickets ?? 0), hint: "this seed" },
-    { label: "Bookings", value: String(state?.kpis.bookings ?? 0), hint: "this week" },
-    { label: "Mistakes caught", value: String(state?.kpis.mistakes ?? 0), hint: "need review" },
-    { label: "Euros saved", value: formatEuro(state?.kpis.eurosSaved ?? 0), hint: "visible formula" },
+    { label: "Tickets handled", value: state?.kpis.tickets ?? 0, hint: "this seed", euro: false },
+    { label: "Bookings", value: state?.kpis.bookings ?? 0, hint: "this week", euro: false },
+    { label: "Mistakes caught", value: state?.kpis.mistakes ?? 0, hint: "need review", euro: false },
+    { label: "Euros saved", value: state?.kpis.eurosSaved ?? 0, hint: "visible formula", euro: true },
   ];
 
   const events = useMemo(() => (state?.feed ?? []).slice(0, 4), [state?.feed]);
+  const fresh = useFreshIds(events.map((e) => e.id));
 
   return (
     <Link
@@ -70,7 +72,11 @@ export function DashboardPreview() {
             aurant-haper-sim.fly.dev/app
           </div>
           <span className="hidden shrink-0 items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--op-mint)] sm:inline-flex">
-            <span className={`size-1.5 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`} />
+            <span
+              data-live-dot
+              data-playing={state?.playing ? "true" : "false"}
+              className={`ah-live size-1.5 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`}
+            />
             {state?.playing ? "Live" : "Ready"}
           </span>
         </div>
@@ -80,7 +86,9 @@ export function DashboardPreview() {
             {kpis.map((k) => (
               <div key={k.label} className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-3 py-3">
                 <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--op-muted)]">{k.label}</div>
-                <div className="mt-1 text-[22px] leading-7 tracking-[-0.02em] tabular-nums sm:text-[26px] sm:leading-8">{k.value}</div>
+                <div className="mt-1 text-[22px] leading-7 tracking-[-0.02em] tabular-nums sm:text-[26px] sm:leading-8">
+                  <CountUp value={k.value} format={k.euro ? formatEuro : undefined} playFromZero />
+                </div>
                 <div className="mt-0.5 hidden font-mono text-[11px] text-[var(--op-muted)] sm:block">{k.hint}</div>
               </div>
             ))}
@@ -101,13 +109,12 @@ export function DashboardPreview() {
                     <span className="skel h-3 flex-1" />
                   </li>
                 ))}
-              {events.map((f, i) => {
+              {events.map((f) => {
                 const injection = f.verdicts?.includes("injection") || f.verdict === "injection";
                 return (
                   <li
                     key={f.id}
-                    className={`flex h-11 items-center gap-3 border-b border-[var(--op-frame-border)] px-3 last:border-b-0 motion-safe:animate-[feed-in_280ms_var(--ease-out)_both] ${injection ? "bg-[var(--op-injection-wash)]" : ""}`}
-                    style={{ animationDelay: `${i * 40}ms` }}
+                    className={`flex h-11 items-center gap-3 border-b border-[var(--op-frame-border)] px-3 last:border-b-0 ${fresh.has(f.id) ? "ah-row-new" : ""} ${injection ? "bg-[var(--op-injection-wash)]" : ""}`}
                   >
                     <span className="w-10 shrink-0 font-mono text-[12px] tabular-nums text-[var(--op-muted)]">{berlinHm(f.at)}</span>
                     <Badge tone={f.channel === "chat" ? "channel-chat" : f.channel === "email" ? "channel-email" : "channel-system"} />
@@ -115,7 +122,15 @@ export function DashboardPreview() {
                       <span className="font-medium">{f.name}</span>
                       <span className="hidden text-[var(--op-muted)] sm:inline"> · {f.summary}</span>
                     </span>
-                    {injection ? <Badge tone="injection" /> : f.verdict === "escalated" || f.verdicts?.includes("escalated") ? <Badge tone="escalated" /> : <Badge tone="pass" />}
+                    {injection ? (
+                      <span className={fresh.has(f.id) ? "ah-inject-pulse inline-flex" : "inline-flex"}>
+                        <Badge tone="injection" />
+                      </span>
+                    ) : f.verdict === "escalated" || f.verdicts?.includes("escalated") ? (
+                      <Badge tone="escalated" />
+                    ) : (
+                      <Badge tone="pass" />
+                    )}
                   </li>
                 );
               })}

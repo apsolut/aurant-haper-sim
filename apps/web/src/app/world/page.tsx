@@ -25,7 +25,7 @@ export default function Page() {
       <h2 className="mt-16 text-[32px] font-medium">Leistungen</h2>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {list.map((s) => (
-          <Link key={s.id} href={`/world/leistungen/${s.id}`} className="border border-[var(--w-line)] bg-white p-6">
+          <Link key={s.id} href={`/world/leistungen/${s.id}`} className="ah-lift border border-[var(--w-line)] bg-white p-6">
             <h3 className="font-medium">{s.name}</h3>
             <p className="mt-2 font-mono">{s.priceEur ? `ab ${s.priceEur} €` : "unverbindlich"}</p>
           </Link>

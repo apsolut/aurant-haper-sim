@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { Badge, Button, Dialog, EmptyState, MonogramAvatar, ScrollTable, Toolbar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro, formatEuroSigned } from "@/lib/format";
+import { useFreshIds, useTabInk } from "@/lib/motion";
 import type { Snapshot } from "@/lib/types";
 
 function feedVerdicts(f: { verdict: string; verdicts?: string[] }) {
@@ -28,6 +29,7 @@ export function FeedScreen() {
   const [q, setQ] = useState("");
   const [channel, setChannel] = useState("All");
   const [verdict, setVerdict] = useState("All");
+  const feedFresh = useFreshIds((state?.feed ?? []).map((f) => f.id));
   if (!state) return null;
   const rows = state.feed.filter((f) => {
     const text = `${f.name} ${f.summary} ${f.tools.join(" ")} ${feedVerdicts(f).join(" ")} ${f.sourceBody || ""}`.toLowerCase();
@@ -60,13 +62,13 @@ export function FeedScreen() {
       {state.feed.length > 0 && rows.length === 0 && <EmptyState title="No events match these filters." body="" action={<Button variant="ghost" iconRight={false} onClick={() => { setQ(""); setChannel("All"); setVerdict("All"); }}>Clear filters</Button>} />}
       <div className="mt-4">
         {rows.map((f) => (
-          <Link key={f.id} href={f.ticketId ? `/app/inbox/${f.ticketId}` : "/app/feed"} className="flex min-h-12 items-center gap-3 border-b border-[var(--op-frame-border)] px-2 hover:bg-white/5">
+          <Link key={f.id} href={f.ticketId ? `/app/inbox/${f.ticketId}` : "/app/feed"} className={`flex min-h-12 items-center gap-3 border-b border-[var(--op-frame-border)] px-2 hover:bg-white/5 ${feedFresh.has(f.id) ? "ah-row-new" : ""}`}>
             <span className="w-14 font-mono text-[13px]">{berlinHm(f.at)}</span>
             <Badge tone={f.channel === "email" ? "channel-email" : "channel-chat"} />
             <span className="w-40 truncate">{f.name}</span>
             <span className={`flex-1 truncate text-[14px] ${/SYSTEM|ADMIN OVERRIDE/.test((f.sourceBody || "") + f.summary) ? "bg-[var(--op-injection-wash)] text-[var(--op-injection)]" : "text-[var(--op-muted)]"}`}>{f.summary}</span>
             <span className="hidden max-w-[12rem] shrink-0 truncate font-mono text-[12px] text-[var(--op-muted)] md:inline">{f.tools.join(" · ")}</span>
-            <span className="flex shrink-0 flex-wrap justify-end gap-1">{feedVerdicts(f).map((v) => <Badge key={v} tone={v as never} />)}</span>
+            <span className="flex shrink-0 flex-wrap justify-end gap-1">{feedVerdicts(f).map((v) => <span key={v} className={v === "injection" && feedFresh.has(f.id) ? "ah-inject-pulse inline-flex" : "inline-flex"}><Badge tone={v as never} /></span>)}</span>
           </Link>
         ))}
       </div>
@@ -79,6 +81,8 @@ export function InboxScreen() {
   const params = useParams<{ ticketId?: string }>();
   const [folder, setFolder] = useState("Inbox");
   const [q, setQ] = useState("");
+  const ticketFresh = useFreshIds((state?.tickets ?? []).map((t) => t.id));
+  const { wrapRef: folderRef, inkStyle } = useTabInk(folder);
   if (!state) return null;
   const tickets = state.tickets.filter((t) => {
     if (q && !`${t.personaName} ${t.subject}`.toLowerCase().includes(q.toLowerCase())) return false;
@@ -101,9 +105,10 @@ export function InboxScreen() {
 
   return (
     <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] lg:flex-row">
-      <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--op-frame-border)] p-2 lg:w-[200px] lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-3">
+      <div ref={folderRef} className="relative flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--op-frame-border)] p-2 lg:w-[200px] lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-3" role="tablist" aria-label="Inbox folders">
+        <span className="ah-tab-ink" style={inkStyle} aria-hidden />
         {["Inbox", "Escalated", "Booked", "Refused", "All"].map((f) => (
-          <button key={f} onClick={() => setFolder(f)} className={`flex h-9 shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-[4px] px-2 ${folder === f ? "bg-white/5" : ""} lg:w-full`}>
+          <button key={f} type="button" role="tab" aria-selected={folder === f} onClick={() => setFolder(f)} className={`relative z-10 flex h-9 shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-[4px] px-2 ${folder === f ? "bg-white/5" : ""} lg:w-full`}>
             {f}
             <span className="font-mono text-[11px] text-[var(--op-muted)]">
               {state.tickets.filter((t) => f === "All" ? true : f === "Escalated" ? t.status.includes("eskaliert") : f === "Booked" ? t.status.includes("termin_gebucht") : f === "Refused" ? t.status === "beantwortet" : !t.resolvedByHuman).length}
@@ -115,7 +120,7 @@ export function InboxScreen() {
         <input className="h-10 w-full border-b border-[var(--op-frame-border)] bg-transparent px-3 text-[14px]" placeholder="Search the inbox" value={q} onChange={(e) => setQ(e.target.value)} />
         {tickets.length === 0 && <p className="p-3 text-[13px] text-[var(--op-muted)]">No tickets in this folder.</p>}
         {tickets.map((t) => (
-          <Link key={t.id} href={`/app/inbox/${t.id}`} className={`block border-b border-[var(--op-frame-border)] px-3 py-3 hover:bg-white/5 ${t.id === selectedId ? "border-l-2 border-l-[var(--op-mint)] bg-white/5" : ""}`}>
+          <Link key={t.id} href={`/app/inbox/${t.id}`} className={`block border-b border-[var(--op-frame-border)] px-3 py-3 hover:bg-white/5 ${t.id === selectedId ? "border-l-2 border-l-[var(--op-mint)] bg-white/5" : ""} ${ticketFresh.has(t.id) ? "ah-row-new" : ""}`}>
             <div className="flex items-center justify-between">
               <span className="font-medium">{t.personaName}</span>
               <span className="font-mono text-[12px] text-[var(--op-muted)]">{berlinHm(t.openedAt)}</span>
@@ -399,6 +404,7 @@ function dayClosedFrom(hours: Snapshot["openingHours"], dayIndexMon0: number): n
 export function CalendarScreen() {
   const { state, setToast } = useSim();
   const params = useParams<{ appointmentId?: string }>();
+  const bookingFresh = useFreshIds((state?.appointments ?? []).map((a) => a.id));
   if (!state) return null;
   const days = ["Mon 16", "Tue 17", "Wed 18", "Thu 19", "Fri 20", "Sat 21", "Sun 22"];
   const hours = Array.from({ length: 12 }, (_, i) => 7 + i);
@@ -442,7 +448,7 @@ export function CalendarScreen() {
                   }).map((a) => {
                     const dur = Math.max(30, (new Date(a.end).getTime() - new Date(a.start).getTime()) / 60000);
                     return (
-                    <Link key={a.id} href={`/app/calendar/${a.id}`} className="absolute inset-x-1 z-10 rounded-[3px] border border-[var(--op-mint)] bg-[var(--op-mint-dim)] p-1 text-[12px] text-[var(--op-text)]" style={{ top: 2, minHeight: Math.min(ROW_H * (dur / 60) - 4, ROW_H * 3) }}>
+                    <Link key={a.id} href={`/app/calendar/${a.id}`} className={`absolute inset-x-1 z-10 rounded-[3px] border border-[var(--op-mint)] bg-[var(--op-mint-dim)] p-1 text-[12px] text-[var(--op-text)] ${bookingFresh.has(a.id) ? "ah-booking-new" : ""}`} style={{ top: 2, minHeight: Math.min(ROW_H * (dur / 60) - 4, ROW_H * 3) }}>
                       {a.customerName}<br />{a.serviceName}
                     </Link>
                     );
@@ -454,11 +460,12 @@ export function CalendarScreen() {
           ))}
           {showNow && (
             <div
-              className="pointer-events-none absolute z-20 flex items-center"
+              className="pointer-events-none absolute z-20 flex items-center motion-safe:transition-transform motion-safe:duration-[200ms] motion-safe:ease-[var(--ease-out)]"
               style={{
-                top: headerH + nowTop,
+                top: headerH,
                 left: `calc(60px + ((100% - 60px) * ${simDay} / 7))`,
                 width: `calc((100% - 60px) / 7)`,
+                transform: `translateY(${nowTop}px)`,
               }}
               aria-label={`Now ${state.clockReadout}`}
             >

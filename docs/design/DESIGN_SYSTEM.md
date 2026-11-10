@@ -247,21 +247,32 @@ Do not use 12–16px rounding on app chrome.
 
 ## Motion
 
+Reference lock: Linear (“instruments after midnight”) is the primary direction — short, restrained, no theatrical spectacle. Vercel/Raycast contribute staggered hero fade-up, press-scale, and a single live-status breathe. Do not copy bounce, confetti, or infinite decorative loops.
+
+Animate **only** `transform` and `opacity` (GPU-cheap). Do not animate `top`, `height`, `margin`, or other layout properties — no CLS. The one exception is Recharts line draw (`stroke-dashoffset`) on the dashboard chart, disabled under reduced motion.
+
 | Token | Value | Use |
 |---|---|---|
-| `--ease-out` | `cubic-bezier(.19,1,.22,1)` | Buttons, panels |
-| `--ease-standard` | `cubic-bezier(.4,0,.2,1)` | Color changes |
-| `--dur-fast` | 150ms | Primary button, badges |
-| `--dur-mid` | 200ms | Secondary, hover |
-| `--dur-slow` | 500ms | Fade-up section entrance (marketing only) |
+| `--ease-out` | `cubic-bezier(.19,1,.22,1)` | Entrances, buttons, panels, arrows |
+| `--ease-standard` | `cubic-bezier(.4,0,.2,1)` | Color / opacity pulses |
+| `--ease-spring` | `cubic-bezier(.22,1.2,.36,1)` | Dialogs, badge pop, booking entrance (subtle overshoot) |
+| `--dur-fast` | 120ms | Button press, hover arrow, badge pop |
+| `--dur-mid` | 200ms | Feed slide, toast, KPI tick, hover lift |
+| `--dur-slow` | 320ms | Hero / section fade-up, dialog, count-up, chart |
 | `--dur-clock` | 6000ms linear | Segmented edge travel when sim is playing |
 
-- Primary button active: scale 0.98.
-- Live feed items enter from the top 12px / 200ms fade, no bounce.
-- KPI numbers tick with a 200ms tabular-num roll. Use `font-variant-numeric: tabular-nums`.
-- Injection highlight applies a 1s wash pulse once, then stays.
-- `prefers-reduced-motion: reduce` — disable the 6s edge travel, number rolls (snap), feed slide (fade only), scale. Pause control still works.
-- Do not use glow, bounce, or confetti. A correct booking is a mint badge, not a celebration.
+Catalog (once, not looping — except the live dot):
+
+- **Landing.** Hero eyebrow, headline and CTAs stagger fade-up (`translateY(8px)` + opacity). The product shot stays fully opaque on first paint so it can be LCP. KPI numerals count up and tick on SSE. New feed rows slide in with a brief white wash; a newly caught injection pulses its orange badge once. Below-fold sections reveal once (IntersectionObserver). Euro-rule cards count up on reveal. Buttons press to scale 0.98; primary arrows nudge 3px on hover. The demo modal scales (0.98) and fades in.
+- **Console.** Live dot beside the sim clock breathes only while playing. KPI tiles flash opacity and roll the number on change. New tickets slide into the live feed and inbox. Grade badges (pass mint, fail red) pop in once. Chart lines draw on first series. Dialogs, the command palette, the welcome tour, and the mobile nav drawer fade/scale or slide. Toasts slide in and out. Inbox folder tabs have a sliding mint indicator. Skeletons shimmer (transform only) while loading. The calendar “now” line is positioned with `translateY` and eases when the clock ticks. A newly written booking enters with a short mint wash — not a celebration glow.
+- **World site.** Service cards lift 4px on hover. The chat FAB fades and rises once on entrance; the open panel uses the same dialog motion.
+
+- Primary and secondary button active: scale 0.98, duration `--dur-fast`.
+- Live feed items enter from the top 8–12px / 200ms fade, no bounce.
+- KPI numbers tick with a 320ms tabular-num roll. Use `font-variant-numeric: tabular-nums`.
+- Injection highlight applies a one-shot orange badge pulse, then stays.
+- `prefers-reduced-motion: reduce` — disable entrance motion, the 6s edge travel, number rolls (snap to the final value), feed slide, scale, live-dot breathe, shimmer, and hover lifts. Pause control still works. Prefer an instant state change over a shortened animation.
+- Do not use bounce, confetti, or looping decoration. A correct booking is a mint badge plus a 320ms wash, not a celebration.
 
 ## Iconography
 

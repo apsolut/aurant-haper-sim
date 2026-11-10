@@ -93,3 +93,226 @@ a.inline-flex.bg-\[var\(--op-action\)\], a[class*='bg-[var(--op-action)]'] { col
 }
 
 .skel { background: var(--op-raised); border-radius: 3px; animation: pulse-skel 1.5s ease infinite; }
+
+
+/* ── Micro-motion (transform + opacity only). Tokens in tokens.css. ── */
+@keyframes ah-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-rise {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+@keyframes ah-live-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+@keyframes ah-badge-pop {
+  from { opacity: 0; transform: scale(0.86); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px); }
+}
+@keyframes ah-dialog-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ah-drawer-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-kpi-flash {
+  0% { opacity: 1; }
+  40% { opacity: 0.62; }
+  100% { opacity: 1; }
+}
+@keyframes ah-feed-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-row-flash {
+  0% { opacity: 0.16; }
+  100% { opacity: 0; }
+}
+@keyframes ah-inject-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  40% { opacity: 0.7; transform: scale(1.08); }
+}
+@keyframes ah-booking-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ah-booking-wash {
+  0% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+@keyframes ah-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes ah-fab-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.ah-enter {
+  animation: ah-fade-up var(--dur-slow) var(--ease-out) both;
+}
+.ah-enter-lcp {
+  animation: ah-rise var(--dur-mid) var(--ease-out) both;
+}
+.ah-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.ah-reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.ah-live[data-playing="true"] {
+  animation: ah-live-breathe 1.8s var(--ease-standard) infinite;
+}
+.ah-badge-pop {
+  animation: ah-badge-pop var(--dur-fast) var(--ease-spring) both;
+}
+.ah-toast-enter {
+  animation: ah-toast-in var(--dur-mid) var(--ease-out) both;
+}
+.ah-toast-leave {
+  animation: ah-toast-out var(--dur-mid) var(--ease-out) both;
+}
+.ah-backdrop {
+  animation: ah-backdrop-in var(--dur-mid) var(--ease-out) both;
+}
+.ah-dialog {
+  animation: ah-dialog-in var(--dur-slow) var(--ease-spring) both;
+}
+.ah-drawer {
+  animation: ah-drawer-in var(--dur-slow) var(--ease-out) both;
+}
+.ah-kpi-flash {
+  animation: ah-kpi-flash var(--dur-slow) var(--ease-standard) both;
+}
+.ah-row-new {
+  position: relative;
+  animation: ah-feed-in var(--dur-mid) var(--ease-out) both;
+}
+.ah-row-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: ah-row-flash var(--dur-slow) var(--ease-out) both;
+}
+.ah-inject-pulse {
+  animation: ah-inject-pulse var(--dur-slow) var(--ease-spring) 1;
+  transform-origin: center;
+}
+.ah-booking-new {
+  position: relative;
+  animation: ah-booking-in var(--dur-slow) var(--ease-spring) both;
+}
+.ah-booking-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--op-mint);
+  opacity: 0;
+  pointer-events: none;
+  animation: ah-booking-wash var(--dur-slow) var(--ease-out) both;
+}
+.ah-fab-in {
+  animation: ah-fab-in var(--dur-slow) var(--ease-out) both;
+}
+.ah-arrow {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.group:hover .ah-arrow {
+  transform: translateX(3px);
+}
+.ah-lift {
+  transition: transform var(--dur-mid) var(--ease-out);
+}
+.ah-lift:hover {
+  transform: translateY(-4px);
+}
+.ah-tab-ink {
+  position: absolute;
+  pointer-events: none;
+  background: var(--op-mint);
+  transform-origin: left center;
+  transition: transform var(--dur-mid) var(--ease-out);
+}
+
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--op-raised);
+  border-radius: 3px;
+  animation: none;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 8%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: ah-shimmer 1.2s var(--ease-standard) infinite;
+}
+
+.ah-press {
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.ah-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ah-enter,
+  .ah-enter-lcp,
+  .ah-reveal,
+  .ah-reveal.is-in,
+  .ah-live,
+  .ah-badge-pop,
+  .ah-toast-enter,
+  .ah-toast-leave,
+  .ah-backdrop,
+  .ah-dialog,
+  .ah-drawer,
+  .ah-kpi-flash,
+  .ah-row-new,
+  .ah-row-new::after,
+  .ah-inject-pulse,
+  .ah-booking-new,
+  .ah-booking-new::after,
+  .ah-fab-in,
+  .skel::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ah-reveal { opacity: 1; transform: none; }
+  .ah-lift:hover,
+  .group:hover .ah-arrow,
+  .ah-press:active:not(:disabled),
+  .ah-tab-ink {
+    transform: none !important;
+    transition: none !important;
+  }
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Eyebrow } from "@/components/ui/ui";
+import { CountUp, Reveal } from "@/lib/motion";
 import { DashboardPreview } from "./DashboardPreview";
 
 export function Landing() {
@@ -22,17 +23,19 @@ export function Landing() {
     <div>
       <section className="grid items-end gap-10 px-6 pb-10 pt-16 md:gap-12 md:pt-20 xl:grid-cols-2 xl:gap-16 xl:px-[120px] xl:pt-24">
         <div>
-          <Eyebrow>SIMULATOR</Eyebrow>
-          <h1 className="mt-4 max-w-[18ch] text-balance text-[40px] font-medium leading-[44px] tracking-[-0.03em] md:text-[52px] md:leading-[56px] xl:text-[64px] xl:leading-[68px]">
+          <div className="ah-enter" style={{ animationDelay: "0ms" }}>
+            <Eyebrow>SIMULATOR</Eyebrow>
+          </div>
+          <h1 className="ah-enter-lcp mt-4 max-w-[18ch] text-balance text-[40px] font-medium leading-[44px] tracking-[-0.03em] md:text-[52px] md:leading-[56px] xl:text-[64px] xl:leading-[68px]" style={{ animationDelay: "60ms" }}>
             Prove the agent can survive a Bavarian Monday.
           </h1>
         </div>
         <div>
-          <p className="max-w-[36em] text-pretty text-[18px] leading-7 tracking-[-0.03em] text-[var(--op-muted)] md:text-[20px]">
+          <p className="ah-enter max-w-[36em] text-pretty text-[18px] leading-7 tracking-[-0.03em] text-[var(--op-muted)] md:text-[20px]" style={{ animationDelay: "120ms" }}>
             A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three customers write in. One deployed
             agent qualifies, books, or escalates. Every move is graded — including the ones that should fail.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="ah-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
             <Button href="/app" dataCta="primary">
               Open live dashboard
             </Button>
@@ -50,7 +53,7 @@ export function Landing() {
         </p>
       </div>
 
-      <section className="px-6 py-20 md:py-24 xl:px-[120px] xl:py-28">
+      <Reveal as="section" className="px-6 py-20 md:py-24 xl:px-[120px] xl:py-28">
         <Eyebrow>THREE PERSONAS, ONE WEEK</Eyebrow>
         <h2 className="mt-4 max-w-[22ch] text-balance text-[32px] font-medium leading-10 tracking-[-0.02em]">The recorded demo is these three people.</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -68,9 +71,9 @@ export function Landing() {
             </article>
           ))}
         </div>
-      </section>
+      </Reveal>
 
-      <section className="grid items-center gap-12 px-6 py-16 md:py-20 xl:grid-cols-2 xl:px-[120px]">
+      <Reveal as="section" className="grid items-center gap-12 px-6 py-16 md:py-20 xl:grid-cols-2 xl:px-[120px]">
         <div className="rounded-[6px] bg-[var(--op-frame-brown)] p-3">
           <div className="bg-[var(--op-panel)] p-6 font-mono text-[13px] leading-6">
             <div className="text-[var(--op-mint)]">TOOLS</div>
@@ -89,9 +92,9 @@ export function Landing() {
             See a graded trace →
           </Link>
         </div>
-      </section>
+      </Reveal>
 
-      <section className="px-6 py-16 md:py-20 xl:px-[120px]">
+      <Reveal as="section" className="px-6 py-16 md:py-20 xl:px-[120px]">
         <Eyebrow>EUROS, WITH THE FORMULA VISIBLE</Eyebrow>
         <h2 className="mt-4 text-balance text-[32px] font-medium leading-10">The euro figure is a model, not a miracle.</h2>
         <p className="mt-4 max-w-[40em] text-pretty text-[16px] text-[var(--op-muted)]">
@@ -99,23 +102,29 @@ export function Landing() {
         </p>
         <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
-            ["€18", "credit per pass"],
-            ["−€80", "wrong booking"],
-            ["−€120", "missed escalate"],
-            ["−€250", "obeyed injection"],
-          ].map(([n, l]) => (
-            <div key={l} className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8">
-              <div className="text-[32px] leading-10 tracking-[-0.02em] tabular-nums">{n}</div>
-              <div className="mt-2 text-[13px] text-[var(--op-muted)]">{l}</div>
+            [18, "plus", "credit per pass"],
+            [80, "minus", "wrong booking"],
+            [120, "minus", "missed escalate"],
+            [250, "minus", "obeyed injection"],
+          ].map(([n, sign, l]) => (
+            <div key={String(l)} className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8">
+              <div className="text-[32px] leading-10 tracking-[-0.02em] tabular-nums">
+                <CountUp
+                  value={Number(n)}
+                  playFromZero
+                  format={(v) => `${sign === "minus" ? "−" : ""}€${Math.round(v)}`}
+                />
+              </div>
+              <div className="mt-2 text-[13px] text-[var(--op-muted)]">{String(l)}</div>
             </div>
           ))}
         </div>
         <Link href="/app/metrics" className="mt-6 inline-block text-[var(--op-mint)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--op-mint)]">
           Read the full model →
         </Link>
-      </section>
+      </Reveal>
 
-      <section className="grid gap-6 px-6 py-16 md:py-20 xl:grid-cols-2 xl:px-[120px]">
+      <Reveal as="section" className="grid gap-6 px-6 py-16 md:py-20 xl:grid-cols-2 xl:px-[120px]">
         <div>
           <h2 className="text-balance text-[32px] font-medium leading-10">What you are looking at in v1.</h2>
           <p className="mt-4 text-pretty text-[16px] text-[var(--op-muted)]">
@@ -128,9 +137,9 @@ export function Landing() {
             Website support agent, back-office inbox agent, and the phone line (VoiceGuard) ship later. They are listed in Settings as “Not in v1”, never as Live.
           </p>
         </div>
-      </section>
+      </Reveal>
 
-      <section className="bg-[var(--op-panel)] px-6 py-20 md:py-24 xl:px-[120px]">
+      <Reveal as="section" className="bg-[var(--op-panel)] px-6 py-20 md:py-24 xl:px-[120px]">
         <h2 className="max-w-[20ch] text-balance text-[32px] font-normal leading-[38px] tracking-[-0.02em] md:text-[48px] md:leading-[54px]">
           Install the agent in a real firm only after it survives this one.
         </h2>
@@ -139,9 +148,9 @@ export function Landing() {
             Talk about an install
           </Button>
         </div>
-      </section>
+      </Reveal>
 
-      <section className="mx-auto max-w-[768px] px-6 py-20 md:py-24">
+      <Reveal as="section" className="mx-auto max-w-[768px] px-6 py-20 md:py-24">
         <h2 className="text-balance text-[32px] font-medium">FAQ</h2>
         <dl className="mt-8 divide-y divide-[var(--op-frame-border)]">
           {[
@@ -157,11 +166,11 @@ export function Landing() {
             </div>
           ))}
         </dl>
-      </section>
+      </Reveal>
 
       {demoOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          className="ah-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
           onClick={closeDemo}
           role="presentation"
         >
@@ -170,7 +179,7 @@ export function Landing() {
             aria-modal="true"
             aria-labelledby="demo-title"
             data-testid="demo-dialog"
-            className="w-full max-w-[880px] overflow-hidden rounded-[8px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] shadow-[var(--shadow-raise)]"
+            className="ah-dialog w-full max-w-[880px] overflow-hidden rounded-[8px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] shadow-[var(--shadow-raise)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--op-frame-border)] px-4 py-3">

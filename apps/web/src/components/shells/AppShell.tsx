@@ -271,7 +271,11 @@ export function AppShell({ children, embedded = false }: { children: React.React
               <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.1em] text-[var(--op-mint)]">SIM</span>
               <SimClock readout={state?.clockReadout ?? "Mon 16 Nov 2026  07:30"} zone={state?.clockZone ?? "CET"} />
               <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--op-raised)] px-2 py-0.5 text-[12px] sm:inline-flex">
-                <span className={`size-2 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`} />
+                <span
+                  data-live-dot
+                  data-playing={state?.playing ? "true" : "false"}
+                  className={`ah-live size-2 rounded-full ${state?.playing ? "bg-[var(--op-mint)]" : "bg-[var(--op-muted)]"}`}
+                />
                 {state?.playing ? "Playing" : "Paused"}
               </span>
             </div>
@@ -338,8 +342,8 @@ export function AppShell({ children, embedded = false }: { children: React.React
       </div>
       {mobileNav && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Navigation">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileNav(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(280px,86vw)] flex-col border-r border-[var(--op-frame-border)] bg-[var(--op-panel)] shadow-[var(--shadow-raise)]">
+          <div className="ah-backdrop absolute inset-0 bg-black/50" onClick={() => setMobileNav(false)} />
+          <aside className="ah-drawer absolute inset-y-0 left-0 flex w-[min(280px,86vw)] flex-col border-r border-[var(--op-frame-border)] bg-[var(--op-panel)] shadow-[var(--shadow-raise)]">
             <div className="flex h-[52px] items-center justify-between gap-2 px-3">
               <span className="flex min-w-0 items-center gap-2 text-[14px] font-medium">
                 <BrandMark />
@@ -387,9 +391,9 @@ export function AppShell({ children, embedded = false }: { children: React.React
         }}
       />
       {palette && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-24" onClick={() => setPalette(false)}>
+        <div className="ah-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-24" onClick={() => setPalette(false)}>
           <div
-            className="w-full max-w-[640px] rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-raised)] shadow-[var(--shadow-raise)]"
+            className="ah-dialog w-full max-w-[640px] rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-raised)] shadow-[var(--shadow-raise)]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
           >

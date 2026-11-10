@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Button({
   variant = "primary",
@@ -39,19 +39,19 @@ export function Button({
   const radius = variant === "primary" || variant === "destructive" || variant === "notdienst" ? "rounded-[4px]" : "rounded-[6px]";
   const vis: Record<string, string> = {
     primary:
-      "bg-[var(--op-action)] !text-[var(--op-action-text)] font-medium hover:opacity-90 active:scale-[0.98] transition duration-[150ms] [transition-timing-function:var(--ease-out)]",
+      "bg-[var(--op-action)] !text-[var(--op-action-text)] font-medium hover:opacity-90",
     secondary:
       "bg-[var(--op-panel)] text-[var(--op-text-soft)] font-semibold border border-[var(--op-control-border)] hover:border-[color-mix(in_srgb,var(--op-control-border)_80%,white)]",
     ghost: "bg-transparent text-[var(--op-muted)] hover:text-[var(--op-text)] hover:bg-white/5",
     destructive: "bg-[var(--op-error-dim)] text-[var(--op-error)] border border-[color-mix(in_srgb,var(--op-error)_40%,transparent)]",
     notdienst: "bg-[var(--w-notdienst)] text-white font-medium h-11",
   };
-  const cls = `inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${h} ${radius} ${vis[variant]} focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--op-mint)] disabled:opacity-45 disabled:cursor-not-allowed ${className}`;
+  const cls = `group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ah-press ${h} ${radius} ${vis[variant]} focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--op-mint)] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 ${className}`;
   const content = (
     <>
       {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
       {children}
-      {((iconRight ?? (variant === "primary" && !(typeof children === "string" && children.includes("→")))) && variant !== "notdienst") ? <ArrowRight className="size-4" aria-hidden /> : null}
+      {((iconRight ?? (variant === "primary" && !(typeof children === "string" && children.includes("→")))) && variant !== "notdienst") ? <ArrowRight className="ah-arrow size-4" aria-hidden /> : null}
     </>
   );
   if (href) {
@@ -120,8 +120,9 @@ export function Badge({
   };
   const t = map[tone] || map.neutral;
   const sentence = tone === "live" || tone === "not-in-v1";
+  const pop = tone === "pass" || tone === "mistake";
   return (
-    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] ${sentence ? "" : ""} ${t.cls}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em] ${sentence ? "" : ""} ${t.cls} ${pop ? "ah-badge-pop" : ""}`}>
       {children ?? t.label}
     </span>
   );
@@ -222,12 +223,12 @@ export function Dialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onCancel} role="presentation">
+    <div className="ah-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onCancel} role="presentation">
       <div
         role="dialog"
         aria-modal
         aria-labelledby="dlg-title"
-        className="mx-4 w-[min(440px,calc(100vw-32px))] max-h-[calc(100vh-32px)] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8 shadow-[var(--shadow-raise)]"
+        className="ah-dialog mx-4 w-[min(440px,calc(100vw-32px))] max-h-[calc(100vh-32px)] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8 shadow-[var(--shadow-raise)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="dlg-title" className="text-[24px] font-medium leading-8 tracking-[-0.02em]">
@@ -248,11 +249,29 @@ export function Dialog({
 }
 
 export function Toast({ message }: { message: string | null }) {
-  if (!message) return null;
+  const [shown, setShown] = useState<string | null>(message);
+  const [leaving, setLeaving] = useState(false);
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  useEffect(() => {
+    if (message) {
+      setShown(message);
+      setLeaving(false);
+      return;
+    }
+    if (!shownRef.current) return;
+    setLeaving(true);
+    const t = window.setTimeout(() => {
+      setShown(null);
+      setLeaving(false);
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [message]);
+  if (!shown) return null;
   return (
-    <div role="status" aria-live="polite" data-testid="toast" className="fixed right-4 z-[60] w-80 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-4 py-3 text-[13px] shadow-[var(--shadow-raise)] bottom-[52px]">
+    <div role="status" aria-live="polite" data-testid="toast" className={`${leaving ? "ah-toast-leave" : "ah-toast-enter"} fixed right-4 z-[60] w-80 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-4 py-3 text-[13px] shadow-[var(--shadow-raise)] bottom-[52px]`}>
       <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--op-mint)]">Done</div>
-      <div className="mt-1 text-[var(--op-text-soft)]">{message}</div>
+      <div className="mt-1 text-[var(--op-text-soft)]">{shown}</div>
     </div>
   );
 }

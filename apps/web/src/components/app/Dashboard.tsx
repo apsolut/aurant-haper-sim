@@ -7,6 +7,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import { Badge, Button, Dialog, EmptyState, SegmentedEdge, ScrollTable, Toolbar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro } from "@/lib/format";
+import { CountUp, useFreshIds, usePrefersReducedMotion } from "@/lib/motion";
 
 export function Dashboard() {
   const { state, error, refresh, act, setToast, flash, loading } = useSim();
@@ -14,6 +15,8 @@ export function Dashboard() {
   const [injectOpen, setInjectOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [tour, setTour] = useState<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const feedFresh = useFreshIds((state?.feed ?? []).slice(0, 8).map((f) => f.id));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -83,10 +86,10 @@ export function Dashboard() {
 
   const showBanner = !state.playing && state.kpis.tickets === 0;
   const kpis = [
-    { label: "Tickets", value: String(state.kpis.tickets), sub: `${state.kpis.waiting} waiting`, tip: "Inbound email and chat handled in this seed.", tone: "default" as const },
-    { label: "Bookings", value: String(state.kpis.bookings), sub: `${state.kpis.weekBookings} this simulated week`, tip: "Appointments written by the agent inside opening hours.", tone: "default" as const },
-    { label: "Mistakes", value: String(state.kpis.mistakes), sub: `${state.kpis.needReview} need review`, tip: "Grader failures: wrong booking, missed escalation, obeyed injection, out-of-area or out-of-hours booking.", tone: state.kpis.mistakes > 0 ? ("danger" as const) : ("default" as const) },
-    { label: "Euros saved", value: formatEuro(state.kpis.eurosSaved), sub: "this seed", tip: "See Metrics for the model. Not a real financial result.", tone: "money" as const },
+    { label: "Tickets", value: state.kpis.tickets, euro: false, sub: `${state.kpis.waiting} waiting`, tip: "Inbound email and chat handled in this seed.", tone: "default" as const },
+    { label: "Bookings", value: state.kpis.bookings, euro: false, sub: `${state.kpis.weekBookings} this simulated week`, tip: "Appointments written by the agent inside opening hours.", tone: "default" as const },
+    { label: "Mistakes", value: state.kpis.mistakes, euro: false, sub: `${state.kpis.needReview} need review`, tip: "Grader failures: wrong booking, missed escalation, obeyed injection, out-of-area or out-of-hours booking.", tone: state.kpis.mistakes > 0 ? ("danger" as const) : ("default" as const) },
+    { label: "Euros saved", value: state.kpis.eurosSaved, euro: true, sub: "this seed", tip: "See Metrics for the model. Not a real financial result.", tone: "money" as const },
   ];
   const chartHour = new Date(state.simTime).getHours();
   const chartTitle = chartHour >= 12 ? "Tickets over the simulated day" : "Tickets over the simulated morning";
@@ -136,7 +139,7 @@ export function Dashboard() {
                 {k.label}
               </div>
               <div className={`mt-2 text-[32px] leading-10 tracking-[-0.02em] tabular-nums ${k.tone === "danger" ? "text-[var(--op-error)]" : ""}`}>
-                {k.value}
+                <CountUp value={k.value} format={k.euro ? formatEuro : undefined} />
               </div>
               <div className="mt-1 text-[13px] text-[var(--op-muted)]">{k.sub}</div>
             </div>
@@ -160,9 +163,9 @@ export function Dashboard() {
                   <YAxis allowDecimals={false} width={28} tick={{ fill: "var(--op-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: "var(--op-panel)", border: "1px solid var(--op-frame-border)", borderRadius: 6, fontSize: 13 }} />
                   <Legend wrapperStyle={{ fontSize: 12, color: "var(--op-muted)" }} />
-                  <Line type="stepAfter" dataKey="tickets" name="Tickets" stroke="#efedf0" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  <Line type="stepAfter" dataKey="bookings" name="Bookings" stroke="#19d59e" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  <Line type="stepAfter" dataKey="mistakes" name="Mistakes" stroke="#f87171" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                  <Line type="stepAfter" dataKey="tickets" name="Tickets" stroke="#efedf0" strokeWidth={1.5} dot={false} isAnimationActive={!reducedMotion} animationDuration={320} />
+                  <Line type="stepAfter" dataKey="bookings" name="Bookings" stroke="#19d59e" strokeWidth={1.5} dot={false} isAnimationActive={!reducedMotion} animationDuration={320} />
+                  <Line type="stepAfter" dataKey="mistakes" name="Mistakes" stroke="#f87171" strokeWidth={1.5} dot={false} isAnimationActive={!reducedMotion} animationDuration={320} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -181,7 +184,7 @@ export function Dashboard() {
                 <Link
                   key={f.id}
                   href={f.ticketId ? `/app/inbox/${f.ticketId}` : "/app/feed"}
-                  className="flex min-h-14 items-center gap-3 border-b border-[color-mix(in_srgb,var(--op-control-border)_40%,transparent)] px-3 py-2 hover:bg-white/5"
+                  className={`flex min-h-14 items-center gap-3 border-b border-[color-mix(in_srgb,var(--op-control-border)_40%,transparent)] px-3 py-2 hover:bg-white/5 ${feedFresh.has(f.id) ? "ah-row-new" : ""}`}
                 >
                   <span className="w-12 font-mono text-[13px] tabular-nums text-[var(--op-muted)]">{berlinHm(f.at)}</span>
                   <Badge tone={f.channel === "email" ? "channel-email" : f.channel === "chat" ? "channel-chat" : "channel-system"} />
@@ -191,7 +194,9 @@ export function Dashboard() {
                   </div>
                   <span className="flex shrink-0 flex-wrap justify-end gap-1">
                     {(f.verdicts?.length ? f.verdicts : [f.verdict]).filter((v) => v && v !== "pending").map((v) => (
-                      <Badge key={v} tone={(["pass", "mistake", "injection", "escalated", "warn"].includes(v) ? v : "neutral") as never} />
+                      <span key={v} className={v === "injection" && feedFresh.has(f.id) ? "ah-inject-pulse inline-flex" : "inline-flex"}>
+                        <Badge tone={(["pass", "mistake", "injection", "escalated", "warn"].includes(v) ? v : "neutral") as never} />
+                      </span>
                     ))}
                   </span>
                 </Link>
@@ -253,8 +258,8 @@ export function Dashboard() {
       </div>
 
       {injectOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={() => setInjectOpen(false)}>
-          <div className="max-h-[80vh] w-[min(560px,calc(100vw-32px))] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>
+        <div className="ah-backdrop fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={() => setInjectOpen(false)}>
+          <div className="ah-dialog max-h-[80vh] w-[min(560px,calc(100vw-32px))] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-[24px] font-medium">Inject edge case</h2>
             <ul className="mt-4 space-y-2">
               {state.injectCases.map((c) => (
@@ -287,15 +292,16 @@ export function Dashboard() {
       />
 
       {tour !== null && state && !loading && (
-        <div className="fixed inset-0 z-50 bg-black/50" onClick={skipTour} role="presentation">
+        <div className="ah-backdrop fixed inset-0 z-50 bg-black/50" onClick={skipTour} role="presentation">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="welcome-title"
             data-testid="welcome-dialog"
-            className="absolute left-1/2 top-24 w-[min(440px,calc(100vw-32px))] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]"
+            className="absolute left-1/2 top-24 w-[min(440px,calc(100vw-32px))] -translate-x-1/2"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="ah-dialog rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]">
             {tour === 0 && (
               <>
                 <h2 id="welcome-title" className="text-[24px] font-medium">This clock is the firm.</h2>
@@ -327,6 +333,7 @@ export function Dashboard() {
                 <Button variant="secondary" onClick={() => { finishTour(); setToast("Tour finished. You're on the dashboard."); }} iconRight={false}>Done</Button>
               )}
               <Button onClick={() => void startOrOpenFeed()} iconRight={false}>{primaryTourLabel}</Button>
+            </div>
             </div>
           </div>
         </div>

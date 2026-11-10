@@ -145,7 +145,7 @@ function ChatWidget({
   if (defaultCollapsed && !open) {
     return (
       <button
-        className="fixed bottom-6 right-6 z-30 flex h-14 items-center rounded-full bg-[var(--w-petrol)] px-5 text-white shadow-[var(--shadow-world)]"
+        className="ah-fab-in ah-press fixed bottom-6 right-6 z-30 flex h-14 items-center rounded-full bg-[var(--w-petrol)] px-5 text-white shadow-[var(--shadow-world)]"
         onClick={() => setOpen(true)}
       >
         Chat
@@ -155,7 +155,7 @@ function ChatWidget({
   if (!open) {
     return (
       <button
-        className="fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--w-petrol)] text-white shadow-[var(--shadow-world)]"
+        className="ah-fab-in ah-press fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--w-petrol)] text-white shadow-[var(--shadow-world)]"
         onClick={() => setOpen(true)}
         aria-label="Chat"
       >
@@ -167,7 +167,7 @@ function ChatWidget({
     <div
       role="dialog"
       aria-label="Chat"
-      className="fixed bottom-3 right-3 z-30 flex h-[min(520px,calc(100vh-24px))] w-[min(360px,calc(100vw-24px))] flex-col rounded-[6px] bg-[var(--w-panel)] shadow-[var(--shadow-world)]"
+      className="ah-dialog fixed bottom-3 right-3 z-30 flex h-[min(520px,calc(100vh-24px))] w-[min(360px,calc(100vw-24px))] flex-col rounded-[6px] bg-[var(--w-panel)] shadow-[var(--shadow-world)]"
     >
       <div className="flex items-start justify-between bg-[var(--w-petrol)] px-4 py-3 text-[var(--w-petrol-text)]">
         <div>
