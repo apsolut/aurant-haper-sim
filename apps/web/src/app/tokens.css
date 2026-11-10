@@ -1,0 +1,200 @@
+/* Aurant Haper Simulator tokens. Drop into the Next.js app (e.g. app/tokens.css)
+   and map into Tailwind v4 with @theme inline. Do not retokenize roles. */
+
+:root {
+  --font-geist: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-plex-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-card: 3px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-bento: 10px;
+  --radius-pill: 999px;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-120: 120px;
+
+  --ease-out: cubic-bezier(.19, 1, .22, 1);
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
+  --dur-fast: 150ms;
+  --dur-mid: 200ms;
+  --dur-slow: 500ms;
+  --dur-clock: 6000ms;
+
+  --bp-sm: 640px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+  --bp-xxl: 1440px;
+
+  --viz-tickets: #efedf0;
+  --viz-bookings: #19d59e;
+  --viz-mistakes: #f0423a;
+  --viz-euros: #ffa057;
+  --viz-escalations: #c9b4ff;
+
+  /* Type */
+  --text-display: 500 64px/68px var(--font-geist);
+  --text-closing: 400 48px/54px var(--font-geist);
+  --text-title: 500 32px/40px var(--font-geist);
+  --text-title-sm: 500 24px/32px var(--font-geist);
+  --text-stat: 400 32px/40px var(--font-geist);
+  --text-lead: 400 20px/28px var(--font-geist);
+  --text-tight-lead: 400 20px/28px var(--font-geist);
+  --track-display: -0.03em;
+  --track-closing: -0.02em;
+  --track-title: -0.02em;
+  --track-tight: -0.05em;
+  --track-eyebrow: 0.1em;
+  --text-body: 400 16px/24px var(--font-geist);
+  --text-compact: 400 16px/22px var(--font-geist);
+  --text-ui: 500 16px/22px var(--font-geist);
+  --text-ui-strong: 600 16px/22px var(--font-geist);
+  --text-caption: 400 13px/18px var(--font-geist);
+  --text-eyebrow: 400 12px/18px var(--font-mono);
+  --text-mono-ui: 400 13px/18px var(--font-mono);
+  --text-mono-stat: 500 16px/22px var(--font-mono);
+
+  --w-text-display: 500 48px/54px var(--font-plex-sans);
+  --w-text-title: 500 32px/40px var(--font-plex-sans);
+  --w-text-lead: 400 20px/30px var(--font-plex-sans);
+  --w-text-body: 400 18px/28px var(--font-plex-sans);
+  --w-text-ui: 500 16px/24px var(--font-plex-sans);
+  --w-text-phone: 500 28px/32px var(--font-mono);
+  --w-text-meta: 400 14px/20px var(--font-plex-sans);
+}
+
+/* Default operator dark */
+[data-theme="operator-dark"],
+:root {
+  --op-canvas: #121014;
+  --op-panel: #1a181d;
+  --op-raised: #232127;
+  --op-frame-border: #2a2830;
+  --op-control-border: #322f37;
+  --op-text: #ffffff;
+  --op-text-soft: #efedf0;
+  --op-muted: #b5b2b9;
+  --op-action: #ffffff;
+  --op-action-text: #121014;
+  --op-mint: #19d59e;
+  --op-mint-dim: #062619;
+  --op-orange: #ff570a;
+  --op-peach: #ffa057;
+  --op-green-edge: #46e1a5;
+  --op-blue-edge: #4d60c7;
+  --op-frame-brown: #504343;
+  --op-frame-beige: #d7ccc1;
+  --op-success: #19d59e;
+  --op-warn: #ffa057;
+  --op-error: #f0423a;
+  --op-error-dim: #3a1210;
+  --op-injection: #ff570a;
+  --op-injection-wash: #3a1608;
+  --op-escalated: #c9b4ff;
+  --op-escalated-dim: #2a2438;
+  --op-focus: #efedf0;
+  --shadow-raise: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-frame: 0 0 40px 20px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="operator-light"] {
+  --op-canvas: #f4f3f5;
+  --op-panel: #ffffff;
+  --op-raised: #eceaee;
+  --op-frame-border: #d8d5dc;
+  --op-control-border: #c8c4cd;
+  --op-text: #121014;
+  --op-text-soft: #1a181d;
+  --op-muted: #5c5863;
+  --op-action: #121014;
+  --op-action-text: #ffffff;
+  --op-mint: #19d59e;
+  --op-mint-dim: #d9f6ec;
+  --op-orange: #ff570a;
+  --op-peach: #ffa057;
+  --op-green-edge: #46e1a5;
+  --op-blue-edge: #4d60c7;
+  --op-frame-brown: #504343;
+  --op-frame-beige: #d7ccc1;
+  --op-success: #0f7a5c;
+  --op-warn: #b85a12;
+  --op-error: #c4231c;
+  --op-error-dim: #f8d4d2;
+  --op-injection: #ff570a;
+  --op-injection-wash: #ffe1d2;
+  --op-escalated: #6b4fd1;
+  --op-escalated-dim: #ece6fa;
+  --op-focus: #121014;
+  --viz-tickets: #121014;
+  --shadow-raise: 0 4px 6px -1px rgba(18, 16, 20, 0.08), 0 2px 4px -2px rgba(18, 16, 20, 0.08);
+  --shadow-frame: 0 0 40px 20px rgba(18, 16, 20, 0.06);
+}
+
+[data-theme="world"] {
+  --w-canvas: #f3f0e8;
+  --w-panel: #ffffff;
+  --w-ink: #1a1c19;
+  --w-muted: #5c5a55;
+  --w-line: #d9d4c8;
+  --w-copper: #9a4a24;
+  --w-copper-dim: #f3e4d8;
+  --w-petrol: #16343a;
+  --w-petrol-text: #e7eef0;
+  --w-notdienst: #c41e1e;
+  --w-notdienst-text: #ffffff;
+  --w-success: #1f7a4d;
+  --w-focus: #16343a;
+  --shadow-world: 0 8px 24px rgba(26, 28, 25, 0.12);
+  font-family: var(--font-plex-sans);
+}
+
+/* Tailwind v4 hook — copy into @theme if desired */
+@theme inline {
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-mono);
+  --color-canvas: var(--op-canvas);
+  --color-panel: var(--op-panel);
+  --color-raised: var(--op-raised);
+  --color-text: var(--op-text);
+  --color-muted: var(--op-muted);
+  --color-action: var(--op-action);
+  --color-mint: var(--op-mint);
+  --color-orange: var(--op-orange);
+  --color-peach: var(--op-peach);
+  --color-error: var(--op-error);
+  --color-escalated: var(--op-escalated);
+  --color-warn: var(--op-warn);
+  --radius-sm: var(--radius-card);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--op-focus, var(--w-focus));
+  outline-offset: 2px;
+}
+
+.tabular, [data-metric], [data-clock] {
+  font-variant-numeric: tabular-nums;
+}

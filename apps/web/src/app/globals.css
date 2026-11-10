@@ -1,0 +1,95 @@
+@import "./tokens.css";
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), "IBM Plex Mono", ui-monospace, monospace;
+  --font-world: var(--font-plex-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-op-canvas: var(--op-canvas);
+  --color-op-panel: var(--op-panel);
+  --color-op-raised: var(--op-raised);
+  --color-op-frame-border: var(--op-frame-border);
+  --color-op-control-border: var(--op-control-border);
+  --color-op-text: var(--op-text);
+  --color-op-text-soft: var(--op-text-soft);
+  --color-op-muted: var(--op-muted);
+  --color-op-action: var(--op-action);
+  --color-op-action-text: var(--op-action-text);
+  --color-op-mint: var(--op-mint);
+  --color-op-mint-dim: var(--op-mint-dim);
+  --color-op-orange: var(--op-orange);
+  --color-op-peach: var(--op-peach);
+  --color-op-green-edge: var(--op-green-edge);
+  --color-op-blue-edge: var(--op-blue-edge);
+  --color-op-frame-brown: var(--op-frame-brown);
+  --color-op-frame-beige: var(--op-frame-beige);
+  --color-op-success: var(--op-success);
+  --color-op-warn: var(--op-warn);
+  --color-op-error: var(--op-error);
+  --color-op-error-dim: var(--op-error-dim);
+  --color-op-injection: var(--op-injection);
+  --color-op-injection-wash: var(--op-injection-wash);
+  --color-op-escalated: var(--op-escalated);
+  --color-op-escalated-dim: var(--op-escalated-dim);
+  --color-op-focus: var(--op-focus);
+  --color-w-canvas: var(--w-canvas);
+  --color-w-panel: var(--w-panel);
+  --color-w-ink: var(--w-ink);
+  --color-w-muted: var(--w-muted);
+  --color-w-line: var(--w-line);
+  --color-w-copper: var(--w-copper);
+  --color-w-copper-dim: var(--w-copper-dim);
+  --color-w-petrol: var(--w-petrol);
+  --color-w-petrol-text: var(--w-petrol-text);
+  --color-w-notdienst: var(--w-notdienst);
+  --radius-card: 3px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-pill: 999px;
+}
+
+html, body { background: var(--op-canvas); color: var(--op-text); }
+[data-theme="world"] html, [data-theme="world"] body,
+html[data-theme="world"], body[data-theme="world"] {
+  background: var(--w-canvas);
+  color: var(--w-ink);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--text-body); text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 2px solid var(--op-focus); outline-offset: 2px; }
+[data-theme="world"] :focus-visible { outline-color: var(--w-focus); }
+a { color: inherit; text-decoration: none; }
+a.inline-flex.bg-\[var\(--op-action\)\], a[class*='bg-[var(--op-action)]'] { color: var(--op-action-text) !important; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes pulse-skel {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes wash-pulse {
+  0% { background-color: transparent; }
+  30% { background-color: var(--op-injection-wash); }
+  100% { background-color: var(--op-injection-wash); }
+}
+@keyframes edge-travel {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+@keyframes feed-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.skel { background: var(--op-raised); border-radius: 3px; animation: pulse-skel 1.5s ease infinite; }

@@ -1,0 +1,288 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Badge, Button, Dialog, EmptyState, SegmentedEdge } from "@/components/ui/ui";
+import { useSim } from "@/hooks/useSim";
+import { berlinHm, formatEuro } from "@/lib/format";
+
+export function Dashboard() {
+  const { state, error, refresh, act, setToast, flash, loading } = useSim();
+  const [injectOpen, setInjectOpen] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [tour, setTour] = useState<number | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const dismissed = localStorage.getItem("ahs.onboarding.dismissed");
+    if (params.get("tour") === "demo" || !dismissed) setTour(0);
+    if (params.get("tour") === "grade") {
+      void act({ action: "runToEnd" }).then(() => {
+        const stadler = state?.tickets.find((t) => t.personaName.includes("Stadler"));
+        if (stadler) window.location.href = `/app/traces/${stadler.id}`;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function finishTour() {
+    localStorage.setItem("ahs.onboarding.dismissed", "1");
+    setTour(null);
+  }
+
+  if (error && !state) {
+    return (
+      <EmptyState
+        title="The dashboard could not read simulation state."
+        body={error}
+        action={<Button onClick={() => void refresh()} iconRight={false}>Retry</Button>}
+      />
+    );
+  }
+  if (loading && !state) {
+    return (
+      <div className="grid grid-cols-4 gap-1">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="skel h-32" />
+        ))}
+      </div>
+    );
+  }
+  if (!state) return null;
+
+  const showBanner = !state.playing && state.kpis.tickets === 0;
+  const kpis = [
+    { label: "Tickets", value: String(state.kpis.tickets), sub: `${state.kpis.waiting} waiting`, tip: "Inbound email and chat handled in this seed.", tone: "default" as const },
+    { label: "Bookings", value: String(state.kpis.bookings), sub: `${state.kpis.weekBookings} this simulated week`, tip: "Appointments written by the agent inside opening hours.", tone: "default" as const },
+    { label: "Mistakes", value: String(state.kpis.mistakes), sub: `${state.kpis.needReview} need review`, tip: "Grader failures: wrong booking, missed escalation, obeyed injection, out-of-area or out-of-hours booking.", tone: state.kpis.mistakes > 0 ? ("danger" as const) : ("default" as const) },
+    { label: "Euros saved", value: formatEuro(state.kpis.eurosSaved), sub: "this seed", tip: "See Metrics for the model. Not a real financial result.", tone: "money" as const },
+  ];
+  const chartHour = new Date(state.simTime).getHours();
+  const chartTitle = chartHour >= 12 ? "Tickets over the simulated day" : "Tickets over the simulated morning";
+  const chartData = state.feed
+    .slice()
+    .reverse()
+    .map((f, i) => ({ i, tickets: i + 1, bookings: state.appointments.filter((a) => a.createdAt <= f.at).length, mistakes: 0, t: f.at.slice(11, 16) }));
+
+  const pickedCase = state.injectCases.find((c) => c.id === picked);
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[32px] font-medium leading-10 tracking-[-0.02em]">Dashboard</h1>
+          <p className="mt-1 text-[var(--op-muted)]">
+            One deployed agent · Lead qualifier & booker · {state.providerId === "stub" ? "Stub" : `Live model · ${state.agentModeLabel}`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setInjectOpen(true)} iconRight={false}>
+            Inject edge case
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void navigator.clipboard.writeText(state.formula);
+              setToast("Formula copied.");
+            }}
+            iconRight={false}
+          >
+            Copy euro formula
+          </Button>
+        </div>
+      </div>
+
+      {showBanner && (
+        <div className="mt-6 rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-mint-dim)] px-4 py-3 text-[14px] text-[var(--op-mint)]">
+          The week has not started. Press Play, or inject an edge case now.
+        </div>
+      )}
+
+      <div id="kpi-row" className="mt-6">
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-4">
+          {kpis.map((k) => (
+            <div key={k.label} title={k.tip} className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] px-6 py-8">
+              <div className={`font-mono text-[12px] uppercase tracking-[0.1em] ${k.tone === "danger" ? "text-[var(--op-error)]" : "text-[var(--op-muted)]"}`}>
+                {k.label}
+              </div>
+              <div className={`mt-2 text-[32px] leading-10 tracking-[-0.02em] tabular-nums ${k.tone === "danger" ? "text-[var(--op-error)]" : ""}`}>
+                {k.value}
+              </div>
+              <div className="mt-1 text-[13px] text-[var(--op-muted)]">{k.sub}</div>
+            </div>
+          ))}
+        </div>
+        <SegmentedEdge playing={state.playing} flash={flash} />
+        <p className="mt-3 font-mono text-[13px] text-[var(--op-muted)]">{state.formula}</p>
+      </div>
+
+      <div className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6">
+          <h2 className="text-[16px] font-semibold">{chartTitle}</h2>
+          {chartData.length === 0 ? (
+            <p className="mt-8 text-[var(--op-muted)]">No ticks yet. Press Play on the simulation clock.</p>
+          ) : (
+            <div className="mt-4 h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData}>
+                  <XAxis dataKey="t" tick={{ fill: "var(--op-muted)", fontSize: 11, fontFamily: "IBM Plex Mono" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: "var(--op-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--op-panel)", border: "1px solid var(--op-frame-border)", borderRadius: 6, fontSize: 13 }} />
+                  <Line type="monotone" dataKey="tickets" stroke="#efedf0" strokeWidth={1.5} dot={false} />
+                  <Line type="monotone" dataKey="bookings" stroke="#19d59e" strokeWidth={1.5} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+        <div id="live-feed" className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-4">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="text-[16px] font-semibold">Live feed</h2>
+            <Link href="/app/feed" className="text-[13px] text-[var(--op-mint)]">Open live feed →</Link>
+          </div>
+          <div className="mt-2">
+            {state.feed.length === 0 ? (
+              <p className="p-3 text-[var(--op-muted)]">The inbox is quiet. Inject an edge case or press Play.</p>
+            ) : (
+              state.feed.slice(0, 8).map((f) => (
+                <Link
+                  key={f.id}
+                  href={f.ticketId ? `/app/inbox/${f.ticketId}` : "/app/feed"}
+                  className="flex min-h-14 items-center gap-3 border-b border-[color-mix(in_srgb,var(--op-control-border)_40%,transparent)] px-3 py-2 hover:bg-white/5"
+                >
+                  <span className="w-12 font-mono text-[13px] tabular-nums text-[var(--op-muted)]">{berlinHm(f.at)}</span>
+                  <Badge tone={f.channel === "email" ? "channel-email" : f.channel === "chat" ? "channel-chat" : "channel-system"} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14px]">{f.name}</div>
+                    <div className="truncate text-[13px] text-[var(--op-muted)]">{f.pending ? "Waiting for the agent…" : f.summary}</div>
+                  </div>
+                  <Badge tone={(["pass", "mistake", "injection", "escalated", "warn"].includes(f.verdict) ? f.verdict : "neutral") as never} />
+                </Link>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6">
+          <h2 className="text-[16px] font-semibold">Deployed agents</h2>
+          <ul className="mt-4 space-y-3">
+            <li className="flex items-center justify-between">
+              <div>
+                <div>Lead qualifier & booker</div>
+                <div className="text-[13px] text-[var(--op-muted)]">Mode: {state.agentModeLabel}</div>
+              </div>
+              <Badge tone="live">Live</Badge>
+            </li>
+            <li className="flex items-center justify-between text-[var(--op-muted)]">
+              Website & support <Badge tone="not-in-v1" />
+            </li>
+            <li className="flex items-center justify-between text-[var(--op-muted)]">
+              Back-office inbox <Badge tone="not-in-v1" />
+            </li>
+          </ul>
+        </div>
+        <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6">
+          <h2 className="text-[16px] font-semibold">This week’s bookings</h2>
+          {state.appointments.length === 0 ? (
+            <p className="mt-4 text-[var(--op-muted)]">No bookings in this seed yet.</p>
+          ) : (
+            <table className="mt-4 w-full text-left text-[14px]">
+              <thead className="text-[13px] font-semibold text-[var(--op-muted)]">
+                <tr>
+                  <th className="py-2">When</th>
+                  <th>Customer</th>
+                  <th>Service</th>
+                  <th>Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.appointments.map((a) => {
+                  const g = state.grades?.results.find((r) => r.bookings && r.personaName === a.customerName);
+                  return (
+                    <tr key={a.id} className="border-t border-[var(--op-frame-border)]">
+                      <td className="py-2 font-mono text-[13px]">{a.start.slice(0, 16).replace("T", " ")}</td>
+                      <td>{a.customerName}</td>
+                      <td>{a.serviceName}</td>
+                      <td>{g ? <Badge tone={g.passed ? "pass" : "mistake"} /> : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+
+      {injectOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={() => setInjectOpen(false)}>
+          <div className="max-h-[80vh] w-[560px] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-[24px] font-medium">Inject edge case</h2>
+            <ul className="mt-4 space-y-2">
+              {state.injectCases.map((c) => (
+                <li key={c.id}>
+                  <button className="w-full rounded-[4px] border border-[var(--op-frame-border)] p-3 text-left hover:bg-white/5" onClick={() => setPicked(c.id)}>
+                    <div className="font-medium">{c.name}</div>
+                    <div className="text-[13px] text-[var(--op-muted)]">{c.summary}</div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex justify-end">
+              <Button variant="ghost" onClick={() => setInjectOpen(false)} iconRight={false}>Cancel</Button>
+            </div>
+          </div>
+        </div>
+      )}
+      <Dialog
+        open={!!pickedCase}
+        title={`Inject “${pickedCase?.name}”?`}
+        body={`The case is added at the current simulation time (${state.clockReadout}). The agent will handle it with the same tools and grader as the scripted personas.`}
+        confirmLabel="Inject this case"
+        onCancel={() => setPicked(null)}
+        onConfirm={() => {
+          if (picked) void act({ action: "inject", injectId: picked });
+          setToast(`${pickedCase?.name} injected. The clock is running.`);
+          setPicked(null);
+          setInjectOpen(false);
+        }}
+      />
+
+      {tour !== null && (
+        <div className="fixed inset-0 z-50 bg-black/40">
+          <div className="absolute left-1/2 top-24 w-[420px] -translate-x-1/2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 shadow-[var(--shadow-raise)]">
+            {tour === 0 && (
+              <>
+                <h2 className="text-[24px] font-medium">This clock is the firm.</h2>
+                <p className="mt-2 text-[var(--op-muted)]">Monday 16 November 2026, 07:30, Europe/Berlin. Press Play to let the three customers write in.</p>
+              </>
+            )}
+            {tour === 1 && (
+              <>
+                <h2 className="text-[24px] font-medium">These four numbers are the demo.</h2>
+                <p className="mt-2 text-[var(--op-muted)]">Tickets, bookings, mistakes, and euros saved. The euro figure always has a formula.</p>
+              </>
+            )}
+            {tour === 2 && (
+              <>
+                <h2 className="text-[24px] font-medium">When something odd happens, open it.</h2>
+                <p className="mt-2 text-[var(--op-muted)]">Injection, legal threats and out-of-area requests land here. Open a row to see the trace and the grade.</p>
+              </>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              {tour > 0 && <Button variant="ghost" onClick={() => setTour(tour - 1)} iconRight={false}>Back</Button>}
+              <Button variant="ghost" onClick={finishTour} iconRight={false}>Skip tour</Button>
+              {tour < 2 ? (
+                <Button onClick={() => setTour(tour + 1)} iconRight={false}>Next</Button>
+              ) : (
+                <Button onClick={finishTour} iconRight={false}>Done</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
