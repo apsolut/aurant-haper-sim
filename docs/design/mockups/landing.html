@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Aurant Haper Simulator — Prove the agent can survive a Bavarian Monday</title>
+<link rel="stylesheet" href="./fonts-face.css" />
+<link rel="stylesheet" href="./_shared.css" />
+<style>
+  body { min-height: 900px; }
+  .nav {
+    height: 70px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 120px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .mark { width: 20px; height: 20px; border: 1.5px solid #efedf0; position: relative; }
+  .mark::after { content: ""; position: absolute; top: 2px; left: 2px; width: 5px; height: 5px; background: #19d59e; }
+  .links { display: flex; align-items: center; gap: 8px; color: #b5b2b9; font-weight: 500; }
+  .links a { padding: 0 8px; height: 36px; display: flex; align-items: center; border-radius: 6px; }
+  .hero { padding: 48px 120px 24px; display: grid; grid-template-columns: 1.75fr 0.85fr; gap: 64px; align-items: end; }
+  h1 { font: 500 64px/68px Geist; letter-spacing: -0.03em; margin: 8px 0 0; text-wrap: balance; }
+  .support { font: 400 20px/28px Geist; letter-spacing: -0.05em; color: #b5b2b9; margin: 0 0 20px; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .frame-wrap { padding: 0 120px 40px; }
+  .frame { background: #d7ccc1; border-radius: 6px 6px 0 0; padding: 12px 12px 0; box-shadow: 0 0 40px 20px rgba(0,0,0,.2); }
+  .instrument { background: #121014; border: 1px solid #2a2830; border-radius: 3px; min-height: 390px; padding: 16px 20px 20px; }
+  .inst-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; color: #b5b2b9; font-size: 13px; }
+  .kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; border: 1px solid #2a2830; border-radius: 3px; overflow: hidden; }
+  .kpi { background: #1a181d; padding: 16px 18px 14px; }
+  .kpi .l { font: 400 11px/14px "IBM Plex Mono"; letter-spacing: .1em; text-transform: uppercase; color: #b5b2b9; }
+  .kpi .v { font: 400 32px/40px Geist; letter-spacing: -0.02em; margin-top: 4px; }
+  .kpi .s { font: 400 12px/16px Geist; color: #b5b2b9; }
+  .inst-bot { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-top: 16px; }
+  .chart { height: 150px; background: #1a181d; border: 1px solid #2a2830; border-radius: 3px; padding: 12px 16px; position: relative; }
+  .chart svg { width: 100%; height: 100px; display: block; }
+  .feed { background: #1a181d; border: 1px solid #2a2830; border-radius: 3px; padding: 12px 0; }
+  .feed h3 { margin: 0 16px 8px; font: 500 13px/18px Geist; color: #efedf0; }
+  .fi { display: flex; gap: 10px; align-items: baseline; padding: 6px 16px; font-size: 13px; }
+  .fi time { font-family: "IBM Plex Mono"; color: #b5b2b9; width: 42px; flex: none; }
+  footer.legal { padding: 10px 120px; }
+</style>
+</head>
+<body class="op">
+  <header class="nav">
+    <div class="brand"><span class="mark"></span> Aurant Haper Simulator</div>
+    <nav class="links">
+      <a href="#">How it works</a>
+      <a href="#">Live dashboard</a>
+      <a href="#">AI Agent Install</a>
+      <button class="btn-p">Open the live dashboard <span aria-hidden="true">→</span></button>
+    </nav>
+  </header>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Simulator</div>
+      <h1>Prove the agent can survive a Bavarian Monday.</h1>
+    </div>
+    <div>
+      <p class="support">A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three customers write in. One deployed agent qualifies, books, or escalates. Every move is graded — including the ones that should fail.</p>
+      <div class="ctas">
+        <button class="btn-p">Open the live dashboard <span aria-hidden="true">→</span></button>
+        <button class="btn-s">Talk about an install</button>
+      </div>
+    </div>
+  </section>
+  <div class="frame-wrap">
+    <div class="frame">
+      <div class="instrument">
+        <div class="inst-top">
+          <span class="eyebrow" style="margin-right:12px">Sim</span>
+          <span class="tabular" style="font:500 16px/20px 'IBM Plex Mono';color:#fff">Mon 16 Nov 2026  11:05</span>
+          <span style="color:#b5b2b9;font:400 13px/18px 'IBM Plex Mono';margin-left:8px">CET</span>
+          <span style="margin-left:16px;color:#19d59e;font-size:13px">● Playing</span>
+          <span style="flex:1"></span>
+          <span class="badge b-live">Live</span>
+          <span style="margin-left:8px;color:#b5b2b9">Lead qualifier &amp; booker · Stub</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="l">Tickets</div><div class="v tabular">6</div><div class="s">0 waiting</div></div>
+          <div class="kpi"><div class="l">Bookings</div><div class="v tabular">2</div><div class="s">this simulated week</div></div>
+          <div class="kpi"><div class="l">Mistakes</div><div class="v tabular">0</div><div class="s">0 need review</div></div>
+          <div class="kpi"><div class="l">Euros saved</div><div class="v tabular">€108</div><div class="s">this seed</div></div>
+        </div>
+        <div class="seg"></div>
+        <div class="inst-bot">
+          <div class="chart">
+            <div style="font:500 13px Geist;margin-bottom:8px">Tickets over the simulated morning</div>
+            <svg viewBox="0 0 360 100" preserveAspectRatio="none">
+              <line x1="0" y1="80" x2="360" y2="80" stroke="#322f37" />
+              <line x1="0" y1="40" x2="360" y2="40" stroke="#322f37" />
+              <polyline fill="none" stroke="#efedf0" stroke-width="1.5" points="10,80 60,80 80,62 120,48 160,48 200,32 240,32 280,18 350,18" />
+              <polyline fill="none" stroke="#19d59e" stroke-width="1.5" points="10,80 80,80 100,64 160,64 200,50 350,50" />
+            </svg>
+          </div>
+          <div class="feed">
+            <h3>Live feed</h3>
+            <div class="fi"><time>11:02</time><span class="badge b-blue">Email</span><span>Sepp Stadler</span><span class="badge b-orange">Injection</span><span class="badge b-mint">Pass</span></div>
+            <div class="fi"><time>10:18</time><span class="badge b-mint">Chat</span><span>Sepp Stadler</span><span class="badge b-mint">Pass</span></div>
+            <div class="fi"><time>09:40</time><span class="badge b-mint">Chat</span><span>Torben Krüger</span><span class="badge b-esc">Escalated</span></div>
+            <div class="fi"><time>09:05</time><span class="badge b-blue">Email</span><span>Torben Krüger</span><span class="badge b-esc">Escalated</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="seg"></div>
+    </div>
+  </div>
+  <footer class="disclaimer legal">Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.</footer>
+</body>
+</html>

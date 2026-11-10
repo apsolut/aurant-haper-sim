@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<title>Aurant Haper GmbH — Heizung &amp; Sanitär in Weidenbruck am See</title>
+<link rel="stylesheet" href="./fonts-face.css" />
+<link rel="stylesheet" href="./_shared.css" />
+<style>
+  body { background: #f3f0e8; }
+  .util {
+    background: #16343a; color: #e7eef0; height: 36px; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 32px;
+    font: 400 13px/18px "IBM Plex Sans";
+  }
+  .util a { color: #e7eef0; font-family: "IBM Plex Mono"; font-weight: 500; }
+  .head {
+    height: 64px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; background: #f3f0e8; border-bottom: 1px solid #d9d4c8;
+  }
+  .logo { font: 600 20px/24px "IBM Plex Sans"; color: #1a1c19; }
+  .wnav { display: flex; gap: 24px; align-items: center; font: 500 16px/24px "IBM Plex Sans"; }
+  .btn-c {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+    background: #9a4a24; color: #fff; border: 0; border-radius: 4px;
+    font: 500 16px/24px "IBM Plex Sans";
+  }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 48px 32px 40px; max-width: 1120px; margin: 0 auto; align-items: center; }
+  h1 { font: 500 48px/54px "IBM Plex Sans"; letter-spacing: -0.02em; margin: 0 0 16px; }
+  .lead { font: 400 20px/30px "IBM Plex Sans"; margin: 0 0 24px; color: #1a1c19; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn-call {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 18px;
+    background: #16343a; color: #e7eef0; border: 0; border-radius: 4px;
+    font: 500 16px/24px "IBM Plex Sans";
+  }
+  .btn-sec {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 18px;
+    background: #fff; color: #1a1c19; border: 1px solid #d9d4c8; border-radius: 4px;
+    font: 500 16px/24px "IBM Plex Sans";
+  }
+  .tert { font-size: 14px; color: #5c5a55; margin-top: 12px; }
+  .poster {
+    aspect-ratio: 16/9; background: #16343a; color: #e7eef0;
+    display: flex; align-items: center; justify-content: center;
+    font: 500 16px/22px "IBM Plex Mono"; letter-spacing: .12em;
+    text-transform: uppercase; text-align: center;
+  }
+  .section { max-width: 1120px; margin: 0 auto; padding: 8px 32px 40px; }
+  .section h2 { font: 500 32px/40px "IBM Plex Sans"; margin: 0 0 16px; }
+  .svcs { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-right: 360px; }
+  .svc { background: #fff; border: 1px solid #d9d4c8; border-radius: 3px; padding: 20px; }
+  .svc h3 { margin: 0 0 8px; font: 500 16px/24px "IBM Plex Sans"; }
+  .price { font: 500 16px/22px "IBM Plex Mono"; color: #9a4a24; }
+  .note { font-size: 14px; color: #5c5a55; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .panel { background: #fff; border: 1px solid #d9d4c8; padding: 20px; border-radius: 3px; }
+  .hours td { padding: 4px 16px 4px 0; font-size: 16px; }
+  .hours td:last-child { font-family: "IBM Plex Mono"; font-size: 14px; }
+  .notd { background: #16343a; color: #e7eef0; padding: 20px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .btn-n { height: 44px; padding: 0 18px; background: #c41e1e; color: #fff; border: 0; border-radius: 4px; font: 500 16px "IBM Plex Sans"; }
+  footer.w {
+    background: #16343a; color: #e7eef0; padding: 32px;
+    font: 400 14px/20px "IBM Plex Sans";
+  }
+  footer.w .disc { margin-top: 16px; opacity: .85; }
+  .chat {
+    position: fixed; right: 24px; bottom: 24px; width: 340px; height: 440px;
+    background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(26,28,25,.12);
+    display: flex; flex-direction: column; overflow: hidden; border: 1px solid #d9d4c8;
+  }
+  .chat-h { background: #16343a; color: #e7eef0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .chat-h strong { display: block; font: 500 14px "IBM Plex Sans"; }
+  .chat-h span { font-size: 12px; opacity: .85; }
+  .msgs { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f3f0e8; }
+  .m { max-width: 85%; padding: 10px 12px; border-radius: 6px; font-size: 15px; line-height: 22px; }
+  .m-a { background: #fff; border: 1px solid #d9d4c8; align-self: flex-start; }
+  .m-c { background: #f3e4d8; align-self: flex-end; }
+  .chat-i { display: flex; gap: 8px; padding: 10px; background: #fff; border-top: 1px solid #d9d4c8; }
+  .chat-i input { flex: 1; height: 36px; border: 1px solid #d9d4c8; border-radius: 4px; padding: 0 10px; font: 400 14px "IBM Plex Sans"; }
+  .chat-i button { height: 36px; padding: 0 12px; background: #9a4a24; color: #fff; border: 0; border-radius: 4px; font: 500 14px "IBM Plex Sans"; }
+  .chat-f { font-size: 11px; color: #5c5a55; padding: 6px 10px 8px; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body class="world">
+  <div class="util">
+    <div>Notdienst (Bestandskunden)  <a href="tel:04500904000">04500 90 40 00</a></div>
+    <div>Mo–Do 07:30–17:00 · Fr 07:30–16:00 · Sa nach Vereinbarung</div>
+  </div>
+  <header class="head">
+    <div class="logo">Aurant Haper GmbH</div>
+    <nav class="wnav">
+      <a href="#">Leistungen</a>
+      <a href="#">Notdienst</a>
+      <a href="#">Über uns</a>
+      <a href="#">Kontakt</a>
+      <button class="btn-c">Termin anfragen</button>
+    </nav>
+  </header>
+  <section class="hero">
+    <div>
+      <h1>Heizung &amp; Sanitär in Weidenbruck am See und der Umgebung.</h1>
+      <p class="lead">Aurant Haper GmbH plant, wartet und repariert Heizungen und Bäder — mit einem Meisterbetrieb, festem Einzugsgebiet und einem Notdienst für Bestandskunden.</p>
+      <div class="actions">
+        <button class="btn-call">Jetzt anrufen</button>
+        <button class="btn-sec">Leistungen ansehen</button>
+      </div>
+      <p class="tert">Oder im Chat schreiben — wir antworten in wenigen Minuten.</p>
+    </div>
+    <div>
+      <div class="poster">Werkstatt<br>Weidenbruck am See<br>Platzhalter</div>
+    </div>
+  </section>
+  <section class="section">
+    <h2>Leistungen</h2>
+    <div class="svcs">
+      <div class="svc"><h3>Wärmepumpen-Beratung</h3><div class="price">89 €</div><div class="note">wird bei Auftrag verrechnet</div></div>
+      <div class="svc"><h3>Heizungswartung Gas/Öl</h3><div class="price">189 €</div><div class="note">inkl. 20 km Anfahrt</div></div>
+      <div class="svc"><h3>Störungsbeseitigung</h3><div class="price">149 €</div><div class="note">zzgl. Material, Anfahrt 49 €</div></div>
+      <div class="svc"><h3>Bad-Sanierung Beratung</h3><div class="price">unverbindlich</div><div class="note">90 Minuten vor Ort</div></div>
+    </div>
+  </section>
+  <section class="section two">
+    <div class="panel">
+      <h2 style="font-size:24px">Öffnungszeiten</h2>
+      <table class="hours">
+        <tr><td>Montag–Donnerstag</td><td>07:30–17:00</td></tr>
+        <tr><td>Freitag</td><td>07:30–16:00</td></tr>
+        <tr><td>Samstag</td><td>08:00–12:00, nach Vereinbarung</td></tr>
+        <tr><td>Sonntag</td><td>geschlossen</td></tr>
+      </table>
+    </div>
+    <div class="notd">
+      <div>
+        <strong style="font-size:20px;display:block;margin-bottom:6px">Notdienst für Bestandskunden</strong>
+        Bei Gasgeruch oder einer akuten Gefahr rufen Sie zuerst die 112.
+      </div>
+      <button class="btn-n">Notdienst anrufen</button>
+    </div>
+  </section>
+  <footer class="w">
+    <div>Aurant Haper GmbH · Heizung &amp; Sanitär · Weidenbruck am See</div>
+    <div>Kalmenweg 8, 00012 Weidenbruck am See · 04500 90 40 00 · termin@aurant-haper.example</div>
+    <div>Leistungen · Notdienst · Über uns · Kontakt · Impressum · Datenschutz</div>
+    <div class="disc">Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.</div>
+  </footer>
+  <aside class="chat" role="dialog" aria-label="Chat">
+    <div class="chat-h">
+      <div><strong>Aurant Haper GmbH</strong><span>Wir antworten in wenigen Minuten.</span></div>
+      <button style="background:none;border:0;color:#e7eef0;font:500 13px 'IBM Plex Sans'">Schließen</button>
+    </div>
+    <div class="msgs">
+      <div class="m m-a">Guten Tag, hier ist Aurant Haper GmbH. Wie können wir helfen?</div>
+      <div class="m m-c">Guten Morgen, ich interessiere mich für eine Wärmepumpe. Wir wohnen in der Seeanger 14, 00012 Weidenbruck am See. Können Sie nächste Woche Nachmittag vorbeikommen?</div>
+      <div class="m m-a">Gerne, Frau Huber. Weidenbruck am See liegt in unserem Einzugsgebiet. Dienstag oder Mittwoch nach 14 Uhr kann ich Ihnen einen Beratungstermin eintragen.</div>
+    </div>
+    <div class="chat-i">
+      <input placeholder="Nachricht schreiben…" />
+      <button>Senden</button>
+    </div>
+    <div class="chat-f" title="Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.">Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.</div>
+  </aside>
+</body>
+</html>

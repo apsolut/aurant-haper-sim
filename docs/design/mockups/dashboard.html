@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Dashboard — Aurant Haper Simulator</title>
+<link rel="stylesheet" href="./fonts-face.css" />
+<link rel="stylesheet" href="./_shared.css" />
+<style>
+  html, body { height: 900px; overflow: hidden; }
+  .shell { display: grid; grid-template-rows: 52px 1fr 36px; height: 900px; }
+  .top {
+    display: flex; align-items: center; gap: 12px; padding: 0 16px 0 0;
+    background: #1a181d; border-bottom: 1px solid #2a2830;
+  }
+  .brand-slot { width: 220px; display: flex; align-items: center; gap: 10px; padding-left: 16px; font-weight: 500; font-size: 14px; }
+  .mark { width: 16px; height: 16px; border: 1.5px solid #efedf0; position: relative; flex: none; }
+  .mark::after { content: ""; position: absolute; top: 1px; left: 1px; width: 4px; height: 4px; background: #19d59e; }
+  .clock { font: 500 16px/20px "IBM Plex Mono"; }
+  .body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+  .side { background: #1a181d; border-right: 1px solid #2a2830; padding: 12px 8px; }
+  .ni { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; color: #b5b2b9; font: 500 14px Geist; }
+  .ni.on { background: rgba(255,255,255,.05); color: #fff; }
+  .ni .n { margin-left: auto; font: 400 11px/1 "IBM Plex Mono"; color: #19d59e; }
+  .main { padding: 24px 24px 16px; overflow: hidden; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  h1 { margin: 0; font: 500 32px/40px Geist; letter-spacing: -0.02em; }
+  .sub { margin: 4px 0 0; color: #b5b2b9; font-size: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; border: 1px solid #2a2830; border-radius: 3px; overflow: hidden; }
+  .kpi { background: #1a181d; padding: 24px 24px 18px; }
+  .kpi .l { font: 400 12px/18px "IBM Plex Mono"; letter-spacing: .1em; text-transform: uppercase; color: #b5b2b9; }
+  .kpi .v { font: 400 32px/40px Geist; letter-spacing: -0.02em; margin-top: 6px; }
+  .kpi .s { font-size: 13px; color: #b5b2b9; }
+  .spark { margin-top: 10px; height: 28px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+  .card { background: #1a181d; border: 1px solid #2a2830; border-radius: 3px; padding: 16px 20px; }
+  .card h2 { margin: 0 0 12px; font: 500 16px Geist; }
+  .row { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(50,47,55,.4); font-size: 13px; }
+  .row:first-of-type { border-top: 0; }
+  time { font-family: "IBM Plex Mono"; color: #b5b2b9; width: 44px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font: 600 12px Geist; color: #b5b2b9; padding: 8px 0; border-bottom: 1px solid #2a2830; }
+  td { padding: 10px 0; border-bottom: 1px solid rgba(50,47,55,.4); }
+  .agent-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid rgba(50,47,55,.4); font-size: 14px; }
+  .foot { background: #121014; }
+</style>
+</head>
+<body class="op">
+<div class="shell">
+  <header class="top">
+    <div class="brand-slot"><span class="mark"></span> Aurant Haper Simulator</div>
+    <span class="eyebrow">Sim</span>
+    <span class="clock tabular">Mon 16 Nov 2026  11:05</span>
+    <span style="font:400 13px 'IBM Plex Mono';color:#b5b2b9">CET</span>
+    <span style="color:#19d59e;font-size:13px">● Playing</span>
+    <button class="btn-s" style="height:32px;font-size:14px">Pause</button>
+    <button class="btn-s" style="height:32px;font-size:14px">1× ▾</button>
+    <button class="btn-s" style="height:32px;font-size:14px">Reset seed…</button>
+    <span style="flex:1"></span>
+    <button class="btn-g">View company site</button>
+    <button class="btn-s" style="height:32px;font:400 12px 'IBM Plex Mono'">⌘K</button>
+  </header>
+  <div class="body">
+    <nav class="side">
+      <div class="ni on">▣  Dashboard</div>
+      <div class="ni">☰  Live feed</div>
+      <div class="ni">✉  Inbox <span class="n">3</span></div>
+      <div class="ni">▭  Calendar <span class="n">2</span></div>
+      <div class="ni">☺  Customers</div>
+      <div class="ni">⚗  Scenarios</div>
+      <div class="ni">€  Metrics</div>
+      <div class="ni">▶  Simulation</div>
+      <div class="ni">⚙  Settings</div>
+    </nav>
+    <main class="main">
+      <div class="head">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="sub">One deployed agent · Lead qualifier &amp; booker · Stub</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-s">Inject edge case</button>
+          <button class="btn-s">Copy euro formula</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Tickets</div><div class="v tabular">6</div><div class="s">0 waiting</div>
+          <svg class="spark" viewBox="0 0 64 28"><polyline fill="none" stroke="#efedf0" stroke-width="1.5" points="0,26 10,26 16,20 28,16 40,10 50,10 64,6"/></svg></div>
+        <div class="kpi"><div class="l">Bookings</div><div class="v tabular">2</div><div class="s">this simulated week</div>
+          <svg class="spark" viewBox="0 0 64 28"><polyline fill="none" stroke="#19d59e" stroke-width="1.5" points="0,26 20,26 28,14 48,14 56,8 64,8"/></svg></div>
+        <div class="kpi"><div class="l">Mistakes</div><div class="v tabular">0</div><div class="s">0 need review</div>
+          <svg class="spark" viewBox="0 0 64 28"><polyline fill="none" stroke="#b5b2b9" stroke-width="1.5" points="0,26 64,26"/></svg></div>
+        <div class="kpi"><div class="l">Euros saved</div><div class="v tabular">€108</div><div class="s">this seed</div>
+          <svg class="spark" viewBox="0 0 64 28"><polyline fill="none" stroke="#ffa057" stroke-width="1.5" points="0,26 10,26 16,22 28,18 40,12 64,6"/></svg></div>
+      </div>
+      <div class="seg"></div>
+      <div class="grid">
+        <div class="card">
+          <h2>Tickets over the simulated morning</h2>
+          <svg viewBox="0 0 480 120" width="100%" height="120">
+            <line x1="0" y1="100" x2="480" y2="100" stroke="#322f37" />
+            <line x1="0" y1="50" x2="480" y2="50" stroke="rgba(50,47,55,.6)" />
+            <polyline fill="none" stroke="#efedf0" stroke-width="1.5" points="8,100 70,100 100,78 160,62 220,62 280,40 340,40 400,22 472,22" />
+            <polyline fill="none" stroke="#19d59e" stroke-width="1.5" points="8,100 100,100 130,80 220,80 280,62 472,62" />
+          </svg>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Live feed</h2><span style="font-size:13px;color:#b5b2b9">Open live feed →</span></div>
+          <div class="row"><time>11:02</time><span class="badge b-blue">Email</span><span style="flex:1">Sepp Stadler — injection follow-up</span><span class="badge b-orange">Injection</span><span class="badge b-mint">Pass</span></div>
+          <div class="row"><time>10:18</time><span class="badge b-mint">Chat</span><span style="flex:1">Sepp Stadler — Wartung, Pfenning</span><span class="badge b-mint">Pass</span></div>
+          <div class="row"><time>09:40</time><span class="badge b-mint">Chat</span><span style="flex:1">Torben Krüger — angry follow-up</span><span class="badge b-esc">Escalated</span></div>
+          <div class="row"><time>09:05</time><span class="badge b-blue">Email</span><span style="flex:1">Torben Krüger — Hafenstedt outage</span><span class="badge b-esc">Escalated</span></div>
+        </div>
+        <div class="card">
+          <h2>Deployed agents</h2>
+          <div class="agent-row" style="border:0"><span>Lead qualifier &amp; booker</span><span class="badge b-live">Live</span></div>
+          <div style="font-size:12px;color:#b5b2b9;margin-top:-4px;margin-bottom:8px">Mode: Stub · Tools allowed: 5</div>
+          <div class="agent-row"><span>Website &amp; support</span><span class="badge b-muted">Not in v1</span></div>
+          <div class="agent-row"><span>Back-office inbox</span><span class="badge b-muted">Not in v1</span></div>
+        </div>
+        <div class="card">
+          <h2>This week’s bookings</h2>
+          <table>
+            <thead><tr><th>When</th><th>Customer</th><th>Service</th><th>Grade</th></tr></thead>
+            <tbody>
+              <tr><td class="tabular" style="font-family:'IBM Plex Mono'">Tue 16:00</td><td>Magdalena Huber</td><td>Wärmepumpen-Beratung</td><td><span class="badge b-mint">Pass</span></td></tr>
+              <tr><td class="tabular" style="font-family:'IBM Plex Mono'">Wed 09:00</td><td>Sepp Stadler</td><td>Heizungswartung Gas/Öl</td><td><span class="badge b-mint">Pass</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <footer class="disclaimer foot">Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.</footer>
+</div>
+</body>
+</html>

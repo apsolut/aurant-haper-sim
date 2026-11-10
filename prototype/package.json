@@ -1,0 +1,18 @@
+{
+  "name": "aurant-haper-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "v1 simulator: seed, three personas, lead qualifier agent, live dashboard",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "sim": "node src/server.js",
+    "screenshot": "node scripts/screenshot.js",
+    "start:all": "SCENARIOS=all node src/server.js",
+    "sim:demo": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
