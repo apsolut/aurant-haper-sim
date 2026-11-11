@@ -70,6 +70,8 @@ function localSse() {
         if (ev.type === "clock") {
           const snap = runtime.snapshot();
           send({ type: "clock", iso: ev.iso, readout: snap.clockReadout, zone: snap.clockZone });
+        } else if (ev.type === "voice") {
+          send({ type: "voice", voice: ev.voice });
         } else {
           send({ ...ev, snapshot: runtime.snapshot() });
         }

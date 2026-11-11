@@ -1,0 +1,256 @@
+/**
+ * Lazy-loaded WebRTC client for the dispatcher call.
+ * The landing page must not import this module.
+ */
+export type VoiceClientHandlers = {
+  onStatus: (s: string) => void;
+  onError: (s: string) => void;
+};
+
+type SessionOk = {
+  ok: true;
+  callId: string;
+  clientSecret: string;
+  maxSeconds: number;
+  ticketId?: string;
+  model: string;
+};
+
+type SessionBlocked = { ok?: false; replay: true; reason?: string; error?: string };
+
+export type StartedCall = {
+  callId: string;
+  maxSeconds: number;
+  hangup: () => Promise<void>;
+};
+
+function postLive(body: unknown) {
+  void fetch("/api/voice/live", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => {});
+}
+
+async function runTool(callId: string, name: string, args: Record<string, unknown>, call_id: string, dc: RTCDataChannel) {
+  const res = await fetch("/api/voice/tool", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ callId, name, args }),
+  });
+  const json = await res.json().catch(() => ({ result: { ok: false } }));
+  const payload = {
+    type: "conversation.item.create",
+    item: { type: "function_call_output", call_id, output: JSON.stringify(json.result ?? json) },
+  };
+  dc.send(JSON.stringify(payload));
+  dc.send(JSON.stringify({ type: "response.create" }));
+}
+
+export async function startVoiceCall(opts: {
+  mode: "live" | "synthetic";
+  callerId?: string;
+  handlers: VoiceClientHandlers;
+}): Promise<StartedCall | { replay: true; reason: string }> {
+  const { handlers } = opts;
+  handlers.onStatus("Minting a short-lived session…");
+  const minted = await fetch("/api/voice/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: opts.mode }),
+  });
+  const data = (await minted.json()) as SessionOk | SessionBlocked;
+  if (!minted.ok || !("clientSecret" in data) || !data.ok) {
+    const blocked = data as SessionBlocked;
+    return { replay: true, reason: blocked.reason || blocked.error || "Live voice is not available right now." };
+  }
+
+  const { callId, clientSecret, maxSeconds } = data;
+  const pc = new RTCPeerConnection();
+  const audio = document.createElement("audio");
+  audio.autoplay = true;
+  audio.dataset.voiceRemote = "true";
+  document.body.appendChild(audio);
+  pc.ontrack = (e) => {
+    audio.srcObject = e.streams[0] || new MediaStream([e.track]);
+    void audio.play().catch(() => {});
+  };
+
+  let localStream: MediaStream;
+  const synthCtx: { ctx?: AudioContext; dest?: MediaStreamAudioDestinationNode; play?: (buf: ArrayBuffer) => Promise<void> } = {};
+  if (opts.mode === "synthetic") {
+    const ctx = new AudioContext();
+    const dest = ctx.createMediaStreamDestination();
+    synthCtx.ctx = ctx;
+    synthCtx.dest = dest;
+    synthCtx.play = async (buf) => {
+      const audioBuf = await ctx.decodeAudioData(buf.slice(0));
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(dest);
+      src.start();
+      await new Promise((r) => { src.onended = () => r(undefined); });
+    };
+    localStream = dest.stream;
+  } else {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }
+  for (const track of localStream.getAudioTracks()) pc.addTrack(track, localStream);
+
+  const dc = pc.createDataChannel("oai-events");
+  let speakingOut = false;
+  let speechStoppedAt = 0;
+  let hangupFn: () => Promise<void> = async () => {};
+
+  dc.addEventListener("message", (e) => {
+    let ev: Record<string, unknown>;
+    try {
+      ev = JSON.parse(String(e.data)) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const type = String(ev.type || "");
+    if (type === "input_audio_buffer.speech_started") {
+      if (speakingOut) {
+        postLive({ callId, turn: { id: `barge-${Date.now()}`, role: "system", text: "Barge-in: the caller interrupted the agent.", at: Date.now(), bargeIn: true } });
+      }
+    }
+    if (type === "input_audio_buffer.speech_stopped") {
+      speechStoppedAt = performance.now();
+    }
+    if (type === "output_audio_buffer.started" || type === "response.output_audio.delta" || type === "response.audio.delta") {
+      speakingOut = true;
+      if (speechStoppedAt) {
+        const ms = Math.max(80, Math.round(performance.now() - speechStoppedAt));
+        postLive({ callId, latencyMs: ms });
+        speechStoppedAt = 0;
+      }
+    }
+    if (type === "output_audio_buffer.stopped" || type === "response.output_audio_buffer.stopped") {
+      speakingOut = false;
+    }
+    if (type === "conversation.item.input_audio_transcription.completed" || type === "conversation.item.input_audio_transcription.delta") {
+      const text = String(ev.transcript || ev.text || ev.delta || "").trim();
+      if (text && type.endsWith("completed")) {
+        postLive({ callId, turn: { id: `in-${Date.now()}`, role: "caller", text, at: Date.now() } });
+      }
+    }
+    if (type === "response.output_audio_transcript.done" || type === "response.audio_transcript.done") {
+      const text = String(ev.transcript || ev.text || "").trim();
+      if (text) postLive({ callId, turn: { id: `out-${Date.now()}`, role: "agent", text, at: Date.now() } });
+    }
+    if (type === "response.function_call_arguments.done" || (type === "response.output_item.done" && (ev.item as { type?: string } | undefined)?.type === "function_call")) {
+      const item = (ev.item as Record<string, unknown> | undefined) || ev;
+      const name = String(item.name || ev.name || "");
+      const call_id = String(item.call_id || ev.call_id || "");
+      let args: Record<string, unknown> = {};
+      try {
+        args = JSON.parse(String(item.arguments || ev.arguments || "{}")) as Record<string, unknown>;
+      } catch {
+        args = {};
+      }
+      if (name && call_id) void runTool(callId, name, args, call_id, dc);
+    }
+    if (type === "error") {
+      const msg = String((ev.error as { message?: string } | undefined)?.message || ev.message || "The voice session reported an error.");
+      handlers.onError(msg);
+    }
+  });
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  if (pc.iceGatheringState !== "complete") {
+    await new Promise<void>((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("ICE gathering timed out.")), 10000);
+      const on = () => {
+        if (pc.iceGatheringState !== "complete") return;
+        clearTimeout(t);
+        pc.removeEventListener("icegatheringstatechange", on);
+        resolve();
+      };
+      pc.addEventListener("icegatheringstatechange", on);
+      on();
+    });
+  }
+  const sdp = pc.localDescription?.sdp;
+  if (!sdp) throw new Error("Missing SDP offer.");
+  handlers.onStatus("Connecting the call…");
+  const sdpRes = await fetch("https://api.openai.com/v1/realtime/calls", {
+    method: "POST",
+    body: sdp,
+    headers: { Authorization: `Bearer ${clientSecret}`, "Content-Type": "application/sdp" },
+  });
+  if (!sdpRes.ok) {
+    const errText = await sdpRes.text();
+    handlers.onError("The realtime peer could not be established.");
+    throw new Error(errText.slice(0, 200));
+  }
+  const answer = await sdpRes.text();
+  await pc.setRemoteDescription({ type: "answer", sdp: answer });
+  handlers.onStatus("Live");
+
+  const started = Date.now();
+  const tick = setInterval(() => {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    postLive({ callId, seconds });
+    if (seconds >= maxSeconds) void hangupFn();
+  }, 1000);
+
+  hangupFn = async () => {
+    clearInterval(tick);
+    localStream.getTracks().forEach((tr) => tr.stop());
+    try { dc.close(); } catch { /* */ }
+    pc.close();
+    audio.remove();
+    void synthCtx.ctx?.close();
+    await fetch("/api/voice/end", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ callId, seconds: Math.round((Date.now() - started) / 1000) }),
+    }).catch(() => {});
+    handlers.onStatus("Ended");
+  };
+
+  if (opts.mode === "synthetic" && opts.callerId && synthCtx.play) {
+    void runSyntheticCaller(opts.callerId, synthCtx.play, () => speakingOut, hangupFn, handlers);
+  }
+
+  return { callId, maxSeconds, hangup: hangupFn };
+}
+
+async function runSyntheticCaller(
+  callerId: string,
+  play: (buf: ArrayBuffer) => Promise<void>,
+  isAgentSpeaking: () => boolean,
+  hangup: () => Promise<void>,
+  handlers: VoiceClientHandlers,
+) {
+  const catalog = (await fetch("/api/voice/session").then((r) => r.json())) as { callers?: { id: string; lines?: string[] }[] };
+  // lines are not in the public GET; fetch the script from the tts helper via a second field if present
+  const { DEMO_CALLERS } = await import("@aurant-haper/sim/voice-public");
+  const caller = DEMO_CALLERS.find((c) => c.id === callerId);
+  if (!caller) return;
+  void catalog;
+  await new Promise((r) => setTimeout(r, 1200));
+  for (const line of caller.lines) {
+    const tts = await fetch("/api/voice/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: line, voice: "alloy" }),
+    });
+    if (!tts.ok) {
+      handlers.onError("The demo caller could not speak a line.");
+      break;
+    }
+    const buf = await tts.arrayBuffer();
+    await play(buf);
+    const waitStart = Date.now();
+    while (Date.now() - waitStart < 16000) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (!isAgentSpeaking() && Date.now() - waitStart > 2500) break;
+    }
+    await new Promise((r) => setTimeout(r, 600));
+  }
+  await new Promise((r) => setTimeout(r, 2000));
+  await hangup();
+}

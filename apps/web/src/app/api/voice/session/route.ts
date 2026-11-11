@@ -1,0 +1,98 @@
+import { NextResponse } from "next/server";
+import {
+  allowVoiceCall,
+  clientIp,
+  DEMO_CALLERS,
+  getRuntime,
+  realtimeSessionConfig,
+  VOICE_DAILY_MINUTES,
+  VOICE_MAX_SECONDS,
+  VOICE_MODEL,
+  VOICE_REPLAYS,
+  voiceMinutesLeft,
+} from "@aurant-haper/sim";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json({
+    model: VOICE_MODEL,
+    maxSeconds: VOICE_MAX_SECONDS,
+    dailyMinutes: VOICE_DAILY_MINUTES,
+    minutesLeft: voiceMinutesLeft(),
+    callers: DEMO_CALLERS.map(({ id, title, blurb, language, lines }) => ({ id, title, blurb, language, lines })),
+    replays: VOICE_REPLAYS.map((r) => ({
+      id: r.id,
+      title: r.title,
+      blurb: r.blurb,
+      durationSec: r.durationSec,
+      audioHref: r.audioHref,
+      latencyMs: r.latencyMs,
+      barges: r.barges,
+      appointment: r.appointment,
+    })),
+  });
+}
+
+export async function POST(req: Request) {
+  if (!process.env.OPENAI_API_KEY) {
+    return NextResponse.json({ error: "Voice is not configured on this instance.", replay: true, replays: VOICE_REPLAYS }, { status: 503 });
+  }
+  const ip = clientIp(req.headers);
+  const gate = allowVoiceCall(ip);
+  if (!gate.ok) {
+    const reason =
+      gate.reason === "ip"
+        ? "This network already used its two live calls this hour. A recorded replay is shown instead."
+        : "Today's 30 voice-minute budget is spent. A recorded replay is shown instead.";
+    return NextResponse.json({ ok: false, replay: true, reason, minutesLeft: gate.minutesLeft, replays: VOICE_REPLAYS }, { status: 429 });
+  }
+
+  const callId = `vc-${Date.now().toString(36)}`;
+  const config = realtimeSessionConfig();
+  const safety = `aurant-haper:${ip === "unknown" ? "anon" : ip.slice(0, 32)}`;
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json",
+        "OpenAI-Safety-Identifier": safety,
+      },
+      body: JSON.stringify({ session: config, expires_after: { anchor: "created_at", seconds: 60 } }),
+    });
+    const data = (await res.json()) as {
+      value?: string;
+      client_secret?: { value?: string; expires_at?: number };
+      expires_at?: number;
+      error?: { message?: string };
+    };
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: "The voice session could not be minted. A recorded replay is available.", replay: true, replays: VOICE_REPLAYS, status: res.status },
+        { status: 502 },
+      );
+    }
+    const secret = data.value || data.client_secret?.value;
+    if (!secret) {
+      return NextResponse.json({ error: "The voice session arrived without a client secret.", replay: true, replays: VOICE_REPLAYS }, { status: 502 });
+    }
+    const mode = ((await req.json().catch(() => ({}))) as { mode?: string }).mode;
+    const rt = getRuntime();
+    const live = rt.startVoiceCall({ callId, mode: mode === "synthetic" ? "synthetic" : "live" });
+    return NextResponse.json({
+      ok: true,
+      callId,
+      model: VOICE_MODEL,
+      maxSeconds: VOICE_MAX_SECONDS,
+      minutesLeft: gate.minutesLeft,
+      remainingCalls: gate.remaining,
+      clientSecret: secret,
+      expiresAt: data.expires_at || data.client_secret?.expires_at,
+      ticketId: live.ticketId,
+    });
+  } catch {
+    return NextResponse.json({ error: "The voice session could not be opened.", replay: true, replays: VOICE_REPLAYS }, { status: 502 });
+  }
+}

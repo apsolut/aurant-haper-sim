@@ -17,6 +17,7 @@ const routes = [
   ["/app/simulation", "Simulation controls"],
   ["/app/metrics", "Metrics and assumptions"],
   ["/app/attack", "Attack mode"],
+  ["/app/call", "Call Aurant Haper"],
   ["/app/settings", "Settings"],
   ["/app/settings/company", "Company"],
   ["/app/settings/llm", "LLM provider"],

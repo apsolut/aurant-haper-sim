@@ -30,3 +30,4 @@ export * from "./install.js";
 export * from "./compare.js";
 
 export * from "./attack.js";
+export * from "./voice.js";

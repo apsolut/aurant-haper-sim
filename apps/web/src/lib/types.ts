@@ -243,6 +243,7 @@ export type Snapshot = {
     withAi: { label: string; responseMinutes: number; missedLeads: number; overtimeHours: number; costEur: number };
     notes: string;
   };
+  voice?: VoiceLive;
   install?: {
     contactHref: string;
     contactLabel: string;
@@ -252,3 +253,24 @@ export type Snapshot = {
   packVersion?: number;
 };
 
+
+export type VoiceLive = {
+  callId: string;
+  ticketId?: string;
+  status: "idle" | "connecting" | "live" | "replay" | "ended" | "blocked";
+  startedAt?: string;
+  seconds: number;
+  maxSeconds: number;
+  latencyMs?: number;
+  latencySamples: number[];
+  barges: number;
+  model: string;
+  language: "de" | "en" | "mixed";
+  turns: Array<{ id: string; role: "caller" | "agent" | "tool" | "system"; text: string; at: number; tool?: { name: string; args?: unknown; result?: unknown }; bargeIn?: boolean }>;
+  lastAppointmentId?: string;
+  technicianName?: string;
+  townId?: string;
+  notice?: string;
+  mode: "live" | "replay" | "synthetic";
+  replayId?: string;
+};

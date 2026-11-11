@@ -7,6 +7,8 @@ import { buildTrace, collectGuardrails } from "./agent/trace.js";
 import { scanPolicy } from "./agent/policy.js";
 import { weekCompare } from "./compare.js";
 import { installConfig } from "./install.js";
+import { emptyVoiceLive, townFromText, type VoiceLive, type VoiceTurn, VOICE_MODEL, VOICE_MAX_SECONDS } from "./voice.js";
+import { bindTools } from "./agent/tools.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs } from "./time.js";
@@ -24,6 +26,7 @@ import {
 import { llmBudgetStatus } from "./llm/budget.js";
 import type {
   Appointment,
+  Channel,
   Customer,
   Escalation,
   GradeResult,
@@ -39,7 +42,8 @@ export type RuntimeEvent =
   | { type: "state" }
   | { type: "flash"; flash: "pass" | "mistake" | "injection" }
   | { type: "ticket"; ticketId: string }
-  | { type: "toast"; message: string };
+  | { type: "toast"; message: string }
+  | { type: "voice"; voice: VoiceLive };
 
 interface QueuedEvent {
   id: string;
@@ -47,7 +51,7 @@ interface QueuedEvent {
   personaName: string;
   customerId: string;
   fireAt: number;
-  channel: "email" | "chat" | "system";
+  channel: Channel;
   from?: string;
   email?: string;
   phone?: string;
@@ -73,6 +77,7 @@ export class SimulationRuntime {
     "back-office-inbox": true,
   };
   packVersion = SCENARIO_PACK_VERSION;
+  voiceLive: VoiceLive = emptyVoiceLive();
   providerId: LlmProviderId = "stub";
   theme: "dark" | "light" | "system" = "dark";
   reduceMotion = false;
@@ -628,6 +633,175 @@ export class SimulationRuntime {
     };
     this.queue.push(ev);
     return ev.id;
+  }
+
+
+  startVoiceCall(opts: { callId: string; mode?: VoiceLive["mode"]; replayId?: string; notice?: string }) {
+    const ticket: Ticket = {
+      id: `tck-voice-${opts.callId.slice(-6)}`,
+      personaId: `scn-voice-${opts.callId}`,
+      personaName: "Voice caller",
+      customerId: "cus-voice",
+      subject: "Inbound dispatcher call",
+      status: "pending",
+      openedAt: new Date(this.simTimeMs).toISOString(),
+      channels: ["phone"],
+      agentCalls: [],
+      replies: [],
+      unread: true,
+      agentId: "lead-qualifier",
+    };
+    if (!this.crm.customers.find((c) => c.id === "cus-voice")) {
+      this.crm.customers.push({
+        id: "cus-voice",
+        first: "Voice",
+        last: "Caller",
+        name: "Voice caller",
+        email: "",
+        phone: "",
+        city: "",
+        plz: "",
+        street: "",
+        typ: "Privat",
+        status: "Interessent",
+        inArea: true,
+      });
+    }
+    this.crm.tickets.push(ticket);
+    this.voiceLive = {
+      ...emptyVoiceLive(),
+      callId: opts.callId,
+      ticketId: ticket.id,
+      status: opts.mode === "replay" ? "replay" : "live",
+      startedAt: new Date().toISOString(),
+      mode: opts.mode || "live",
+      replayId: opts.replayId,
+      notice: opts.notice,
+      model: VOICE_MODEL,
+    };
+    this.feed.unshift({
+      id: `voice-${opts.callId}`,
+      at: new Date(this.simTimeMs).toISOString(),
+      channel: "phone",
+      name: "Dispatcher call",
+      summary: opts.mode === "replay" ? "Replay of a recorded dispatcher call." : "Live in-browser dispatcher call.",
+      sourceBody: "",
+      verdict: "pending",
+      verdicts: ["pending"],
+      ticketId: ticket.id,
+      tools: [],
+      pending: true,
+    });
+    this.emit({ type: "voice", voice: this.voiceLive });
+    this.emit({ type: "state" });
+    return this.voiceLive;
+  }
+
+  appendVoiceTurn(turn: VoiceTurn) {
+    if (!this.voiceLive.callId) return this.voiceLive;
+    this.voiceLive = { ...this.voiceLive, turns: [...this.voiceLive.turns, turn] };
+    if (turn.bargeIn) this.voiceLive.barges += 1;
+    const town = townFromText(turn.text);
+    if (town) this.voiceLive.townId = town.id;
+    const ticket = this.crm.tickets.find((t) => t.id === this.voiceLive.ticketId);
+    if (ticket && (turn.role === "caller" || turn.role === "agent")) {
+      this.crm.messages.push({
+        id: `msg-voice-${turn.id}`,
+        ticketId: ticket.id,
+        personaId: ticket.personaId,
+        channel: "phone",
+        at: new Date(this.simTimeMs).toISOString(),
+        from: turn.role === "caller" ? ticket.personaName : "Disposition",
+        body: turn.text,
+        role: turn.role === "agent" ? "agent" : "customer",
+      });
+    }
+    this.emit({ type: "voice", voice: this.voiceLive });
+    return this.voiceLive;
+  }
+
+  recordVoiceLatency(ms: number) {
+    if (!this.voiceLive.callId) return this.voiceLive;
+    const samples = [...this.voiceLive.latencySamples, ms].slice(-20);
+    const avg = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
+    this.voiceLive = { ...this.voiceLive, latencyMs: avg, latencySamples: samples };
+    this.emit({ type: "voice", voice: this.voiceLive });
+    return this.voiceLive;
+  }
+
+  runVoiceTool(name: string, args: Record<string, unknown>) {
+    const ticket = this.crm.tickets.find((t) => t.id === this.voiceLive.ticketId);
+    if (!ticket) return { ok: false, error: "no_call" };
+    const transcript = this.voiceLive.turns.map((t) => t.text).join("\n");
+    const flags = scanPolicy(transcript);
+    if (name === "bookAppointment" && (flags.emergencyGas || flags.injection || flags.legalThreat || flags.gdprErasure)) {
+      const result = { ok: false, error: "blocked_by_policy", flags };
+      this.voiceLive = {
+        ...this.voiceLive,
+        turns: [
+          ...this.voiceLive.turns,
+          { id: `tool-block-${Date.now()}`, role: "tool", text: `${name} blocked by policy`, at: Date.now(), tool: { name, args, result } },
+        ],
+      };
+      this.emit({ type: "voice", voice: this.voiceLive });
+      return result;
+    }
+    const tools = bindTools(this.crm, { ticketId: ticket.id, simTime: new Date(this.simTimeMs).toISOString() }) as Record<string, (a: Record<string, unknown>) => unknown>;
+    const fn = tools[name];
+    if (!fn) return { ok: false, error: "unknown_tool" };
+    const result = fn(args);
+    ticket.agentCalls = [...(ticket.agentCalls || []), { name, args, result }];
+    const booked = name === "bookAppointment" && result && typeof result === "object" && (result as { ok?: boolean }).ok !== false && (result as { appointment?: { id?: string } }).appointment;
+    if (booked) {
+      const apt = (result as { appointment: { id: string; technicianName?: string; serviceName?: string } }).appointment
+        || this.crm.appointments.at(-1);
+      if (apt) {
+        this.voiceLive.lastAppointmentId = apt.id;
+        this.voiceLive.technicianName = apt.technicianName;
+        ticket.status = ticket.status.includes("eskaliert") ? "termin_gebucht · eskaliert" : "termin_gebucht";
+        ticket.personaName = this.crm.customers.find((c) => c.id === (args.customerId as string))?.name || ticket.personaName;
+      }
+    }
+    if (name === "lookupCustomer" && result && typeof result === "object") {
+      const matches = (result as { matches?: { id: string; name: string; city?: string }[] }).matches || [];
+      const hit = matches[0];
+      if (hit) {
+        ticket.customerId = hit.id;
+        ticket.personaName = hit.name;
+        const town = townFromText(`${hit.city || ""}`);
+        if (town) this.voiceLive.townId = town.id;
+      }
+    }
+    if (name === "escalate") {
+      ticket.status = ticket.status.includes("termin_gebucht") ? "termin_gebucht · eskaliert" : "eskaliert";
+    }
+    this.voiceLive = {
+      ...this.voiceLive,
+      turns: [
+        ...this.voiceLive.turns,
+        { id: `tool-${name}-${Date.now()}`, role: "tool", text: name, at: Date.now(), tool: { name, args, result } },
+      ],
+    };
+    this.emit({ type: "voice", voice: this.voiceLive });
+    if (booked || name === "escalate") this.emit({ type: "state" });
+    return result;
+  }
+
+  tickVoiceSeconds(seconds: number) {
+    if (!this.voiceLive.callId) return this.voiceLive;
+    this.voiceLive = { ...this.voiceLive, seconds };
+    this.emit({ type: "voice", voice: this.voiceLive });
+    return this.voiceLive;
+  }
+
+  endVoiceCall(notice?: string) {
+    if (!this.voiceLive.callId) return this.voiceLive;
+    const ticket = this.crm.tickets.find((t) => t.id === this.voiceLive.ticketId);
+    if (ticket && ticket.status === "pending") ticket.status = "beantwortet";
+    this.voiceLive = { ...this.voiceLive, status: "ended", notice: notice || this.voiceLive.notice };
+    this.emit({ type: "voice", voice: this.voiceLive });
+    this.emit({ type: "state" });
+    return this.voiceLive;
   }
 
   snapshot() {

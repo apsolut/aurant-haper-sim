@@ -934,7 +934,7 @@ export function SettingsAgents() {
             </tr>
           ))}
           <tr className="h-14 border-t border-[var(--op-frame-border)] text-[var(--op-muted)]">
-            <td>Phone / VoiceGuard<div className="text-[13px]">Not in this release.</div></td>
+            <td>Phone / VoiceGuard<div className="text-[13px]">In-browser dispatcher call is live. A real PSTN number (VoiceGuard) is not.</div></td>
             <td><input type="checkbox" className="size-5" disabled title="Not in this release." /></td>
             <td><Badge tone="not-in-v1" /></td>
           </tr>

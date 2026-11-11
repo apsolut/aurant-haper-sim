@@ -60,8 +60,12 @@ export function SimProvider({ children }: { children: React.ReactNode }) {
           zone?: "CET" | "CEST";
           flash?: "pass" | "mistake" | "injection";
           message?: string;
+          voice?: Snapshot["voice"];
         };
         if (ev.snapshot) setState(ev.snapshot);
+        if (ev.type === "voice" && ev.voice) {
+          setState((prev) => (prev ? { ...prev, voice: ev.voice } : prev));
+        }
         if (ev.type === "clock" && ev.readout) {
           setState((prev) =>
             prev

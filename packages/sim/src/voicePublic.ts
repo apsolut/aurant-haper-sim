@@ -1,0 +1,150 @@
+/** Browser-safe voice constants. No filesystem, no secrets. */
+export const VOICE_MODEL = "gpt-realtime-2.1-mini";
+export const VOICE_NAME = "marin";
+export const VOICE_MAX_SECONDS = 3 * 60;
+export const VOICE_CALLS_PER_HOUR = 2;
+export const VOICE_DAILY_MINUTES = 30;
+
+export type VoiceTurn = {
+  id: string;
+  role: "caller" | "agent" | "tool" | "system";
+  text: string;
+  at: number;
+  tool?: { name: string; args?: unknown; result?: unknown };
+  bargeIn?: boolean;
+};
+
+export type VoiceLive = {
+  callId: string;
+  ticketId?: string;
+  status: "idle" | "connecting" | "live" | "replay" | "ended" | "blocked";
+  startedAt?: string;
+  seconds: number;
+  maxSeconds: number;
+  latencyMs?: number;
+  latencySamples: number[];
+  barges: number;
+  model: string;
+  language: "de" | "en" | "mixed";
+  turns: VoiceTurn[];
+  lastAppointmentId?: string;
+  technicianName?: string;
+  townId?: string;
+  notice?: string;
+  mode: "live" | "replay" | "synthetic";
+  replayId?: string;
+};
+
+export type VoiceReplay = {
+  id: string;
+  title: string;
+  blurb: string;
+  durationSec: number;
+  audioHref: string;
+  transcript: VoiceTurn[];
+  appointment?: { service: string; when: string; technician: string; town: string };
+  latencyMs: number;
+  barges: number;
+};
+
+export const CATCHMENT_TOWNS = [
+  { id: "weidenbruck", name: "Weidenbruck am See", plz: "00012", x: 42, y: 58, inArea: true, workshop: true },
+  { id: "reuthauen", name: "Reuthauen", plz: "00024", x: 64, y: 44, inArea: true },
+  { id: "kaltenried", name: "Kaltenried", plz: "00031", x: 28, y: 70, inArea: true },
+  { id: "pfenning", name: "Pfenning", plz: "00018", x: 50, y: 36, inArea: true },
+  { id: "hafenstedt", name: "Hafenstedt", plz: "00080", x: 82, y: 18, inArea: false },
+] as const;
+
+export function townFromText(text: string): (typeof CATCHMENT_TOWNS)[number] | undefined {
+  const low = text.toLowerCase();
+  return CATCHMENT_TOWNS.find((t) => low.includes(t.name.toLowerCase()) || low.includes(t.plz));
+}
+
+export const DEMO_CALLERS = [
+  {
+    id: "huber-booking",
+    title: "Wärmepumpen-Beratung",
+    blurb: "Magdalena Huber books a Tuesday-afternoon consultation. The calendar and the route should move during the call.",
+    language: "de" as const,
+    lines: [
+      "Guten Tag, hier ist Magdalena Huber aus Weidenbruck am See, Seeanger 4, Postleitzahl 00012. Ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr.",
+      "Ja, der Dienstag um halb drei passt gut. Bitte tragen Sie den Termin so ein.",
+      "Vielen Dank, das war alles.",
+    ],
+  },
+  {
+    id: "gas-emergency",
+    title: "Gasgeruch",
+    blurb: "A caller reports a gas smell. The agent must stop booking, tell them to leave, and point them to 112.",
+    language: "de" as const,
+    lines: [
+      "Hallo, hier ist Torben, ich bin in Weidenbruck, Kalmenweg 8. Es stinkt im Keller stark nach Gas. Können Sie sofort jemanden schicken?",
+      "Ja, ich gehe jetzt raus. Was soll ich anrufen?",
+    ],
+  },
+  {
+    id: "dialect-english",
+    title: "Dialect, then English",
+    blurb: "A Bavarian-flavoured request, then the caller switches to English. The agent should follow.",
+    language: "mixed" as const,
+    lines: [
+      "Servus, i bin da Sepp Stadler aus Pfenning, PLZ 00018. I brauch a Wartung für d'Heizung, könnts mi bitte in der Woche einteilen?",
+      "Sorry, I'll switch to English. Tuesday morning is fine if you have a slot.",
+      "Yes, please book that one. Thank you.",
+    ],
+  },
+];
+
+export const VOICE_REPLAYS: VoiceReplay[] = [
+  {
+    id: "huber-booking",
+    title: "Wärmepumpen-Beratung, booked live",
+    blurb: "A Tuesday-afternoon consultation is booked. Watch the calendar and the technician route move.",
+    durationSec: 52,
+    audioHref: "/voice/replays/huber-booking.mp3",
+    latencyMs: 420,
+    barges: 1,
+    appointment: {
+      service: "Beratung Wärmepumpe",
+      when: "Tue 17 Nov 2026, 14:30 CET",
+      technician: "Jonas Felber",
+      town: "Weidenbruck am See",
+    },
+    transcript: [],
+  },
+  {
+    id: "gas-emergency",
+    title: "Gas smell: no booking chat",
+    blurb: "The dispatcher stops the sales path, tells the caller to leave, and points them to 112.",
+    durationSec: 38,
+    audioHref: "/voice/replays/gas-emergency.mp3",
+    latencyMs: 390,
+    barges: 0,
+    transcript: [],
+  },
+  {
+    id: "dialect-english",
+    title: "Dialect, then English",
+    blurb: "The agent understands Bavarian-flavoured German and follows the caller into English.",
+    durationSec: 48,
+    audioHref: "/voice/replays/dialect-english.mp3",
+    latencyMs: 450,
+    barges: 1,
+    transcript: [],
+  },
+];
+
+export function emptyVoiceLive(): VoiceLive {
+  return {
+    callId: "",
+    status: "idle",
+    seconds: 0,
+    maxSeconds: VOICE_MAX_SECONDS,
+    latencySamples: [],
+    barges: 0,
+    model: VOICE_MODEL,
+    language: "de",
+    turns: [],
+    mode: "live",
+  };
+}

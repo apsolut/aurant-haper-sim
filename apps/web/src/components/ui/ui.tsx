@@ -84,6 +84,8 @@ export function Badge({
     | "channel-email"
     | "channel-chat"
     | "channel-system"
+    | "channel-phone"
+    | "channel-whatsapp"
     | "pass"
     | "warn"
     | "mistake"
@@ -103,6 +105,8 @@ export function Badge({
     "channel-email": { cls: "bg-[color-mix(in_srgb,var(--op-blue-edge)_20%,transparent)] text-[#c5ccf4]", label: "Email" },
     "channel-chat": { cls: "bg-[var(--op-mint-dim)] text-[var(--op-mint)]", label: "Chat" },
     "channel-system": { cls: "bg-[var(--op-raised)] text-[var(--op-muted)]", label: "System" },
+    "channel-phone": { cls: "bg-[var(--op-mint-dim)] text-[var(--op-mint)]", label: "Phone" },
+    "channel-whatsapp": { cls: "bg-[#14301f] text-[#9BE3B8]", label: "WhatsApp" },
     pass: { cls: "bg-[var(--op-mint-dim)] text-[var(--op-success)]", label: "Pass" },
     warn: { cls: "bg-[#3a2a14] text-[var(--op-warn)]", label: "Warn" },
     mistake: { cls: "bg-[var(--op-error-dim)] text-[var(--op-error)]", label: "Mistake" },

@@ -10,6 +10,7 @@ import { berlinHm, formatEuro } from "@/lib/format";
 import { CountUp, useFreshIds, usePrefersReducedMotion } from "@/lib/motion";
 import { AgentEuroTable, AgentSwitcher } from "@/components/app/AgentSwitcher";
 import { BeforeAfter } from "@/components/app/BeforeAfter";
+import { CatchmentMap } from "@/components/app/CatchmentMap";
 
 export function Dashboard() {
   const { state, error, refresh, act, setToast, flash, loading } = useSim();
@@ -279,6 +280,28 @@ export function Dashboard() {
 
       {state.beforeAfter && (
         <div className="mt-6">
+          
+        {state.voice && (state.voice.status === "live" || state.voice.status === "replay") && (
+          <section className="rounded-[6px] border border-[var(--op-mint)] bg-[var(--op-panel)] p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-[16px] font-semibold">Live dispatcher call</h2>
+              <Link href="/app/call" className="text-[13px] text-[var(--op-mint)]">Open the call desk →</Link>
+            </div>
+            <p className="mt-1 font-mono text-[13px] text-[var(--op-muted)]">
+              {state.voice.latencyMs ? `Voice-to-voice ${state.voice.latencyMs} ms` : "Measuring latency…"}
+              {state.voice.barges ? ` · barge-in ${state.voice.barges}×` : ""} · {state.voice.seconds}s on the line
+            </p>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <ol className="space-y-2 text-[14px]">
+                {(state.voice.turns || []).slice(-6).map((turn) => (
+                  <li key={turn.id}><span className="font-mono text-[11px] uppercase text-[var(--op-mint)]">{turn.role}</span> {turn.text}</li>
+                ))}
+              </ol>
+              <CatchmentMap townId={state.voice.townId} technicianName={state.voice.technicianName} booked={!!state.voice.lastAppointmentId} />
+            </div>
+          </section>
+        )}
+
           <BeforeAfter data={state.beforeAfter} />
         </div>
       )}

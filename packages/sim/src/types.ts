@@ -1,4 +1,4 @@
-export type Channel = "email" | "chat" | "system";
+export type Channel = "email" | "chat" | "system" | "phone" | "whatsapp";
 
 export type TicketStatus =
   | "termin_gebucht"
