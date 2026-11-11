@@ -36,6 +36,10 @@ export interface Crm {
     preferredTo?: string;
     count?: number;
   }) => { service: Service; slots: Slot[] };
+  expandWeeklyClockSlots: (
+    args: { serviceId?: string; preferredFrom?: string; count?: number },
+    proposed: { service: Service; slots: Slot[] },
+  ) => { service: Service; slots: Slot[] };
   bookAppointment: (args?: {
     customerId?: string;
     slotId?: string;
@@ -165,6 +169,49 @@ export function createCrm(seed: SeedPayload): Crm {
         }
       }
       cursor.setMinutes(cursor.getMinutes() + 30);
+    }
+    return { service, slots };
+
+  }
+
+  function expandWeeklyClockSlots(
+    args: { serviceId?: string; preferredFrom?: string; count?: number },
+    proposed: { service: Service; slots: Slot[] },
+  ) {
+    const preferredFrom = args.preferredFrom;
+    if (!preferredFrom) return proposed;
+    const service = proposed.service;
+    const duration = (service.durationMin || 60) * 60 * 1000;
+    const count = args.count || proposed.slots.length || 3;
+    const from = new Date(preferredFrom);
+    const slots: Slot[] = [];
+    const allowOffHours = service.id === "notdienst";
+    const tryAdd = (start: Date) => {
+      if (slots.length >= count) return;
+      const end = new Date(start.getTime() + duration);
+      const hoursOk =
+        allowOffHours ||
+        (isWithinOpeningHours(start) && isWithinOpeningHours(new Date(end.getTime() - 60 * 1000)));
+      if (!hoursOk) return;
+      if (appointments.some((a) => overlaps(start.getTime(), end.getTime(), new Date(a.start).getTime(), new Date(a.end).getTime()))) return;
+      if (slots.some((s) => s.start === start.toISOString())) return;
+      const assignee = tech[slots.length % Math.max(tech.length, 1)];
+      slots.push({
+        id: `slot-${start.toISOString()}`,
+        serviceId: service.id,
+        serviceName: service.name,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        technicianId: assignee?.id,
+        technicianName: assignee?.name,
+      });
+    };
+    for (let week = 0; week < 6; week += 1) {
+      tryAdd(new Date(from.getTime() + week * 7 * 24 * 3600 * 1000));
+    }
+    for (const slot of proposed.slots) {
+      if (slots.length >= count) break;
+      if (!slots.some((s) => s.start === slot.start)) slots.push(slot);
     }
     return { service, slots };
   }
@@ -310,6 +357,7 @@ export function createCrm(seed: SeedPayload): Crm {
     lookupCustomer,
     checkServiceArea,
     proposeSlot,
+    expandWeeklyClockSlots,
     bookAppointment,
     createCustomer,
     bookExact,

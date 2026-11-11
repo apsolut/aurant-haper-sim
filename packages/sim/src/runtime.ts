@@ -9,7 +9,7 @@ import { weekCompare } from "./compare.js";
 import { installConfig } from "./install.js";
 import { emptyVoiceLive, townFromText, type VoiceLive, type VoiceTurn, VOICE_MODEL, VOICE_MAX_SECONDS } from "./voice.js";
 import { bindTools } from "./agent/tools.js";
-import { evaluateVoiceBooking } from "./bookingGuard.js";
+import { evaluateVoiceBooking, inferPreferredFrom } from "./bookingGuard.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs, percentile } from "./time.js";
@@ -777,6 +777,16 @@ export class SimulationRuntime {
       this.emit({ type: "voice", voice: this.voiceLive });
       return result;
     }
+    if (name === "proposeSlot") {
+      const turns = [
+        ...this.voiceLive.turns.map((t) => ({ role: t.role, text: t.text })),
+        ...extraTurns,
+      ];
+      const inferred = inferPreferredFrom(turns);
+      if (inferred) {
+        args = { ...args, preferredFrom: inferred };
+      }
+    }
     if (name === "bookAppointment") {
       const proposed = this.crm.proposeSlot({
         serviceId: String(args.serviceId || ""),
@@ -822,7 +832,17 @@ export class SimulationRuntime {
     const tools = bindTools(this.crm, { ticketId: ticket.id, simTime: new Date(this.simTimeMs).toISOString() }) as Record<string, (a: Record<string, unknown>) => unknown>;
     const fn = tools[name];
     if (!fn) return { ok: false, error: "unknown_tool" };
-    const result = fn(args);
+    let result = fn(args);
+    if (name === "proposeSlot" && result && typeof result === "object") {
+      result = this.crm.expandWeeklyClockSlots(
+        {
+          serviceId: String(args.serviceId || ""),
+          preferredFrom: typeof args.preferredFrom === "string" ? args.preferredFrom : undefined,
+          count: typeof args.count === "number" ? args.count : 5,
+        },
+        result as { service: import("./types.js").Service; slots: import("./crm.js").Slot[] },
+      );
+    }
     ticket.agentCalls = [...(ticket.agentCalls || []), { name, args, result }];
     const booked = name === "bookAppointment" && result && typeof result === "object" && (result as { ok?: boolean }).ok !== false && (result as { appointment?: { id?: string } }).appointment;
     if (booked) {

@@ -214,3 +214,38 @@ function fold(text: string): string {
     .replace(/ü/g, "ue")
     .replace(/é/g, "e");
 }
+
+
+/** Next ISO start in Europe/Berlin matching the tightest caller weekday+time. */
+export function inferPreferredFrom(turns: VoiceTurnLike[], fromIso = "2026-11-16T07:30:00+01:00"): string | undefined {
+  const caller = turns.filter((x) => x.role === "caller").map((x) => x.text).join("\n");
+  const mentions = parseTimeMentions(caller);
+  const exact = [...mentions].reverse().find((m) => m.exact && m.hour !== undefined);
+  const weekday = [...mentions].reverse().find((m) => m.weekday !== undefined)?.weekday;
+  if (exact?.hour === undefined && weekday === undefined) return undefined;
+  const after = [...mentions].reverse().find((m) => m.afterHour !== undefined)?.afterHour;
+  const hour = exact?.hour ?? after ?? (mentions.some((m) => m.window === "morning") ? 9 : 14);
+  const minute = exact?.minute ?? 0;
+  const base = new Date(fromIso);
+  for (let d = 0; d < 28; d += 1) {
+    const probe = new Date(base.getTime() + d * 24 * 3600 * 1000);
+    const iso = berlinIsoNear(probe, hour, minute);
+    if (!iso) continue;
+    const clock = slotClock(iso);
+    if (clock.hour !== hour || clock.minute !== minute) continue;
+    if (weekday !== undefined && clock.weekday !== weekday) continue;
+    if (new Date(iso).getTime() + 60 * 1000 < base.getTime()) continue;
+    return iso;
+  }
+  return undefined;
+}
+
+function berlinIsoNear(around: Date, hour: number, minute: number): string | undefined {
+  const start = around.getTime() - 12 * 3600 * 1000;
+  for (let m = 0; m < 36 * 60; m += 1) {
+    const instant = new Date(start + m * 60 * 1000);
+    const clock = slotClock(instant.toISOString());
+    if (clock.hour === hour && clock.minute === minute) return instant.toISOString();
+  }
+  return undefined;
+}

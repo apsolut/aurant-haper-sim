@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   slotClock,
   evaluateVoiceBooking,
+  inferPreferredFrom,
   looksLikeGasEmergency,
   parseTimeMentions,
 } from "../src/bookingGuard.js";
@@ -139,5 +140,15 @@ describe("bookAppointment slot matching", () => {
     const found = crm.lookupCustomer({ name: "Sepp Stadler" });
     expect(found.found).toBe(true);
     expect(found.matches[0]?.city).toBe("Pfenning");
+  });
+});
+
+describe("inferPreferredFrom", () => {
+  it("finds the next Tuesday 14:30 CET from a Huber-style transcript", () => {
+    const iso = inferPreferredFrom([
+      { role: "caller", text: "Ich möchte eine Beratung, dienstags nach 14 Uhr." },
+      { role: "caller", text: "Ginge der Termin auch um halb drei?" },
+    ]);
+    expect(iso).toBe("2026-11-17T13:30:00.000Z");
   });
 });
