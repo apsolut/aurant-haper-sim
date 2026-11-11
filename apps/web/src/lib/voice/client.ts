@@ -24,6 +24,72 @@ export type StartedCall = {
   hangup: () => Promise<void>;
 };
 
+
+type CaptureHandle = { stop: () => Promise<string | null> };
+
+function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement): CaptureHandle {
+  const w = window as unknown as { __AHS_CAPTURE?: boolean; __AHS_AUDIO?: string | null };
+  if (!w.__AHS_CAPTURE) return { stop: async () => null };
+  const ctx = new AudioContext();
+  const dest = ctx.createMediaStreamDestination();
+  try {
+    const localSrc = ctx.createMediaStreamSource(localStream);
+    const localGain = ctx.createGain();
+    localGain.gain.value = 1;
+    localSrc.connect(localGain);
+    localGain.connect(dest);
+  } catch { /* */ }
+  const hookRemote = () => {
+    const remote = remoteEl.srcObject;
+    if (!(remote instanceof MediaStream) || remote.getAudioTracks().length === 0) return false;
+    try {
+      const remoteSrc = ctx.createMediaStreamSource(remote);
+      const remoteGain = ctx.createGain();
+      remoteGain.gain.value = 1;
+      remoteSrc.connect(remoteGain);
+      remoteGain.connect(dest);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!hookRemote()) {
+    remoteEl.addEventListener("loadedmetadata", hookRemote, { once: true });
+    setTimeout(hookRemote, 400);
+    setTimeout(hookRemote, 1200);
+  }
+  const chunks: BlobPart[] = [];
+  let rec: MediaRecorder | null = null;
+  try {
+    rec = new MediaRecorder(dest.stream, { mimeType: "audio/webm;codecs=opus" });
+  } catch {
+    rec = new MediaRecorder(dest.stream);
+  }
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  rec.start(250);
+  return {
+    stop: async () => {
+      if (!rec || rec.state === "inactive") return w.__AHS_AUDIO || null;
+      const done = new Promise<void>((r) => { rec!.onstop = () => r(); });
+      rec.stop();
+      await done;
+      await ctx.close().catch(() => {});
+      if (!chunks.length) return null;
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      const buf = await blob.arrayBuffer();
+      let b64 = "";
+      const bytes = new Uint8Array(buf);
+      const step = 0x8000;
+      for (let i = 0; i < bytes.length; i += step) {
+        b64 += String.fromCharCode(...bytes.subarray(i, i + step));
+      }
+      b64 = btoa(b64);
+      w.__AHS_AUDIO = b64;
+      return b64;
+    },
+  };
+}
+
 function postLive(body: unknown) {
   void fetch("/api/voice/live", {
     method: "POST",
@@ -96,6 +162,7 @@ export async function startVoiceCall(opts: {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   }
   for (const track of localStream.getAudioTracks()) pc.addTrack(track, localStream);
+  const capture = maybeStartCapture(localStream, audio);
 
   const dc = pc.createDataChannel("oai-events");
   let speakingOut = false;
@@ -203,6 +270,8 @@ export async function startVoiceCall(opts: {
     pc.close();
     audio.remove();
     void synthCtx.ctx?.close();
+    const mixed = await capture.stop().catch(() => null);
+    (window as unknown as { __AHS_AUDIO?: string | null }).__AHS_AUDIO = mixed;
     await fetch("/api/voice/end", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

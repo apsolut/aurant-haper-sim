@@ -11,7 +11,7 @@ import { emptyVoiceLive, townFromText, type VoiceLive, type VoiceTurn, VOICE_MOD
 import { bindTools } from "./agent/tools.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
-import { formatSimClock, simAdvanceMs } from "./time.js";
+import { formatSimClock, simAdvanceMs, percentile } from "./time.js";
 import { getInjectCase, INJECT_CASES } from "./inject.js";
 import { buildChartSeries, verdictsForFeedItem } from "./chart.js";
 import { emitN8nWebhook } from "./integrations/n8n.js";
@@ -722,9 +722,15 @@ export class SimulationRuntime {
 
   recordVoiceLatency(ms: number) {
     if (!this.voiceLive.callId) return this.voiceLive;
-    const samples = [...this.voiceLive.latencySamples, ms].slice(-20);
+    const samples = [...this.voiceLive.latencySamples, ms].slice(-40);
     const avg = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length);
-    this.voiceLive = { ...this.voiceLive, latencyMs: avg, latencySamples: samples };
+    this.voiceLive = {
+      ...this.voiceLive,
+      latencyMs: avg,
+      latencyMedianMs: percentile(samples, 50),
+      latencyP95Ms: percentile(samples, 95),
+      latencySamples: samples,
+    };
     this.emit({ type: "voice", voice: this.voiceLive });
     return this.voiceLive;
   }

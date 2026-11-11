@@ -262,6 +262,8 @@ export type VoiceLive = {
   seconds: number;
   maxSeconds: number;
   latencyMs?: number;
+  latencyMedianMs?: number;
+  latencyP95Ms?: number;
   latencySamples: number[];
   barges: number;
   model: string;

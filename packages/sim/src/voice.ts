@@ -52,17 +52,17 @@ export function hashIp(ip: string): string {
   return createHash("sha256").update(`voice:${ip}`).digest("hex").slice(0, 16);
 }
 
-export function allowVoiceCall(ip: string, now = Date.now()): { ok: true; remaining: number; minutesLeft: number } | { ok: false; reason: "ip" | "budget"; minutesLeft: number } {
+export function allowVoiceCall(ip: string, now = Date.now(), opts?: { skipIpLimit?: boolean }): { ok: true; remaining: number; minutesLeft: number } | { ok: false; reason: "ip" | "budget"; minutesLeft: number } {
   const b = loadVoiceBudget();
   const minutesLeft = Math.max(0, VOICE_DAILY_MINUTES - b.minutesUsed);
   if (minutesLeft < 0.25) return { ok: false, reason: "budget", minutesLeft: 0 };
   const key = hashIp(ip);
   const hour = (b.byIp[key] || []).filter((t) => now - t < 60 * 60 * 1000);
-  if (hour.length >= VOICE_CALLS_PER_HOUR) return { ok: false, reason: "ip", minutesLeft };
-  b.byIp[key] = [...hour, now];
+  if (!opts?.skipIpLimit && hour.length >= VOICE_CALLS_PER_HOUR) return { ok: false, reason: "ip", minutesLeft };
+  b.byIp[key] = opts?.skipIpLimit ? hour : [...hour, now];
   b.callCount += 1;
   saveVoiceBudget(b);
-  return { ok: true, remaining: VOICE_CALLS_PER_HOUR - hour.length - 1, minutesLeft };
+  return { ok: true, remaining: Math.max(0, VOICE_CALLS_PER_HOUR - (opts?.skipIpLimit ? hour.length : hour.length + 1)), minutesLeft };
 }
 
 export function recordVoiceMinutes(minutes: number) {

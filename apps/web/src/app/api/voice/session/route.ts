@@ -4,7 +4,9 @@ import {
   clientIp,
   DEMO_CALLERS,
   getRuntime,
+  loadVoiceMetrics,
   realtimeSessionConfig,
+  secretHeaderMatches,
   VOICE_DAILY_MINUTES,
   VOICE_MAX_SECONDS,
   VOICE_MODEL,
@@ -31,6 +33,7 @@ export async function GET() {
       barges: r.barges,
       appointment: r.appointment,
     })),
+    measurement: loadVoiceMetrics()?.latest || null,
   });
 }
 
@@ -39,7 +42,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Voice is not configured on this instance.", replay: true, replays: VOICE_REPLAYS }, { status: 503 });
   }
   const ip = clientIp(req.headers);
-  const gate = allowVoiceCall(ip);
+  const measure = secretHeaderMatches(req.headers.get("x-ahs-measure"), process.env.VOICE_MEASURE_TOKEN);
+  const gate = allowVoiceCall(ip, Date.now(), { skipIpLimit: measure });
   if (!gate.ok) {
     const reason =
       gate.reason === "ip"

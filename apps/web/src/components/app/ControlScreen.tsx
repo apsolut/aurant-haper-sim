@@ -11,7 +11,7 @@ type Control = {
   incident: { id: string; kind: string; status: string; ttrSeconds?: number; timeline: { at: string; text: string }[] } | null;
   lastGreenVersion: string;
   activeVersion: string;
-  scale: { desired: number; running: number; coldStartMs?: number; queueDepth: number; throughput: number; p95Ms: number; live: boolean; note: string; events: { at: string; action: string; text: string; live: boolean; ms?: number }[] };
+  scale: { desired: number; running: number; coldStartMs?: number; queueDepth: number; throughput: number; p95Ms: number; live: boolean; note: string; measuredAtLabel?: string; firstJobMs?: number; jobsCompleted?: number; estimatedCents?: number; events: { at: string; action: string; text: string; live: boolean; ms?: number }[] };
 };
 
 export function ControlScreen() {
@@ -84,10 +84,19 @@ export function ControlScreen() {
         <Link href="/docs-architecture" className="hidden" />
         <a href="/how-it-works#architecture" className="inline-flex min-h-11 items-center text-[13px] text-[var(--op-mint)]">Kubernetes reference →</a>
       </div>
+      {state?.scale.measuredAtLabel && (
+        <p className="mt-3 text-[13px] text-[var(--op-muted)]">
+          Last live measurement, {state.scale.measuredAtLabel}
+          {state.scale.jobsCompleted != null ? ` · ${state.scale.jobsCompleted} jobs completed` : ""}
+          {state.scale.firstJobMs != null ? ` · first job ${ (state.scale.firstJobMs / 1000).toFixed(1) } s after enqueue` : ""}
+          {state.scale.estimatedCents != null ? ` · estimated extra-machine cost ~${state.scale.estimatedCents}¢` : ""}.
+          Numbers come from a real Fly Machines spike, not a simulation.
+        </p>
+      )}
       <div className="mt-4 grid gap-3 sm:grid-cols-4">
         {[
           ["Cold start", state?.scale.coldStartMs ? `${(state.scale.coldStartMs / 1000).toFixed(1)} s` : "—"],
-          ["Queue depth", String(state?.scale.queueDepth ?? "—")],
+          ["Max queue", String(state?.scale.queueDepth ?? "—")],
           ["Throughput", state?.scale.throughput ? `${state.scale.throughput}/s` : "—"],
           ["p95", state?.scale.p95Ms ? `${state.scale.p95Ms} ms` : "—"],
         ].map(([k, v]) => (

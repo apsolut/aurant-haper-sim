@@ -86,3 +86,25 @@ export function simAdvanceMs(
   const per = mode === "ops" ? OPS_SIM_SECONDS_PER_WALL_SECOND : DEMO_SIM_SECONDS_PER_WALL_SECOND;
   return wallMs * per * speed;
 }
+
+/** Human label for a measurement, always in the user's zone. */
+export function berlinStamp(now = Date.now()): string {
+  return (
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Berlin",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date(now)) + " (Europe/Berlin)"
+  );
+}
+
+export function percentile(values: number[], p: number): number {
+  if (!values.length) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const i = Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1));
+  return s[i]!;
+}

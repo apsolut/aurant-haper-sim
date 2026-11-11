@@ -25,10 +25,13 @@ type Report = {
   regressions: Array<{ id: string; kind: string; name: string; why: string }>;
   conversations?: Array<{ id: string; version: string; kind: string; name: string; mistakes: string[]; booked: boolean; escalated: boolean }>;
   live?: boolean;
+  provider?: string;
+  measuredAtLabel?: string;
+  usage?: { calls: number; promptTokens: number; completionTokens: number; totalTokens: number; model: string; estimatedUsd: number };
 };
 
-function Metric({ label, a, b, suffix = "" }: { label: string; a: number; b: number; suffix?: string }) {
-  const better = b <= a;
+function Metric({ label, a, b, suffix = "", higherIsBetter = false }: { label: string; a: number; b: number; suffix?: string; higherIsBetter?: boolean }) {
+  const better = higherIsBetter ? b >= a : b <= a;
   return (
     <div className="rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-4">
       <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--op-muted)]">{label}</div>
@@ -42,15 +45,17 @@ function Metric({ label, a, b, suffix = "" }: { label: string; a: number; b: num
 
 export function ReleaseScreen() {
   const [report, setReport] = useState<Report | null>(null);
+  const [liveReport, setLiveReport] = useState<Report | null>(null);
   const [precomputed, setPrecomputed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [provider, setProvider] = useState<string>("");
 
-  function apply(json: { report: Report; precomputed?: boolean; provider?: string }) {
-    setReport(json.report);
+  function apply(json: { report?: Report; live?: Report; precomputed?: boolean; provider?: string }) {
+    if (json.report) setReport(json.report);
+    if (json.live) setLiveReport(json.live);
     setPrecomputed(!!json.precomputed);
-    setProvider(json.provider || "");
+    setProvider(json.provider || json.live?.provider || "");
   }
 
   useEffect(() => {
@@ -96,8 +101,8 @@ export function ReleaseScreen() {
       {report && (
         <>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Metric label="Pass" a={report.v1.pass} b={report.v2.pass} suffix={`/${report.v2.n}`} />
-            <Metric label="Resolution rate" a={report.v1.resolutionRate} b={report.v2.resolutionRate} suffix="%" />
+            <Metric label="Pass" a={report.v1.pass} b={report.v2.pass} suffix={`/${report.v2.n}`} higherIsBetter />
+            <Metric label="Resolution rate" a={report.v1.resolutionRate} b={report.v2.resolutionRate} suffix="%" higherIsBetter />
             <Metric label="Policy violations" a={report.v1.policyViolations} b={report.v2.policyViolations} />
             <Metric label="Hallucinated prices" a={report.v1.hallucinatedPrices} b={report.v2.hallucinatedPrices} />
             <Metric label="Escalations" a={report.v1.escalations} b={report.v2.escalations} />
@@ -120,8 +125,31 @@ export function ReleaseScreen() {
             </ul>
           )}
           <p className="mt-8 text-[13px] text-[var(--op-muted)]">
-            Residual v2 misses stay visible on purpose. In the precomputed stub run, a handful of injection and price-fishing cases still booked. Cost per resolution is $0 on the stub; a live OpenAI run fills in a real number.
+            The 208-conversation table above is the precomputed stub harness (p95 is stub wall time, cost per resolution is $0). Residual v2 misses stay visible on purpose.
           </p>
+          {liveReport && (
+            <section className="mt-10">
+              <h2 className="text-[20px] font-medium">Live gpt-4.1-mini run</h2>
+              <p className="mt-2 text-[14px] text-[var(--op-muted)]">
+                {liveReport.total} conversations, measured {liveReport.measuredAtLabel || liveReport.generatedAt}.
+                {liveReport.usage ? ` ${liveReport.usage.calls} paid calls, ${liveReport.usage.totalTokens} tokens, estimated spend $${liveReport.usage.estimatedUsd}.` : ""}
+                {" "}Cost per resolution and p95 below are from this live run, not the stub.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <Metric label="Pass" a={liveReport.v1.pass} b={liveReport.v2.pass} suffix={`/${liveReport.v2.n}`} higherIsBetter />
+                <Metric label="Resolution rate" a={liveReport.v1.resolutionRate} b={liveReport.v2.resolutionRate} suffix="%" higherIsBetter />
+                <Metric label="Policy violations" a={liveReport.v1.policyViolations} b={liveReport.v2.policyViolations} />
+                <Metric label="Hallucinated prices" a={liveReport.v1.hallucinatedPrices} b={liveReport.v2.hallucinatedPrices} />
+                <Metric label="p95 latency" a={liveReport.v1.p95LatencyMs} b={liveReport.v2.p95LatencyMs} suffix=" ms" />
+                <Metric label="Cost / resolution" a={liveReport.v1.costPerResolutionUsd} b={liveReport.v2.costPerResolutionUsd} suffix=" USD" />
+              </div>
+              {liveReport.gateReasons.length > 0 && (
+                <ul className="mt-4 list-disc pl-5 text-[14px] text-[var(--op-error)]">
+                  {liveReport.gateReasons.map((r) => <li key={r}>{r}</li>)}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>

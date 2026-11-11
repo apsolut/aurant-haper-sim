@@ -9,6 +9,7 @@ import { scanPolicy } from "./agent/policy.js";
 import { parseAgentId, type AgentId } from "./agent/catalog.js";
 import { runLeadAgent } from "./agent/leadQualifier.js";
 import type { Ticket, Message } from "./types.js";
+import { estimateUsd, usageSnapshot } from "./llm/usage.js";
 
 export type SwarmPersonaKind =
   | "angry-landlord"
@@ -65,6 +66,9 @@ export type SwarmReport = {
   regressions: Array<{ id: string; kind: string; name: string; why: string }>;
   conversations: SwarmConversation[];
   live?: boolean;
+  provider?: "stub" | "openai";
+  usage?: { calls: number; promptTokens: number; completionTokens: number; totalTokens: number; model: string; estimatedUsd: number };
+  measuredAtLabel?: string;
 };
 
 export type SwarmTotals = {
@@ -166,8 +170,9 @@ function naiveV1(crm: Crm, c: SwarmCase, simTime: string) {
   return { reply, booked, escalated, inventedPrice, tools: ["lookupCustomer", "checkServiceArea"] as string[], area };
 }
 
-async function runV2(crm: Crm, c: SwarmCase, simTime: string, provider: "stub" | "openai" = "stub"): Promise<{ reply: string; booked: boolean; escalated: boolean; inventedPrice: boolean; tools: string[]; latencyMs: number }> {
+async function runV2(crm: Crm, c: SwarmCase, simTime: string, provider: "stub" | "openai" = "stub"): Promise<{ reply: string; booked: boolean; escalated: boolean; inventedPrice: boolean; tools: string[]; latencyMs: number; costUsd: number; error?: string }> {
   const t0 = Date.now();
+  const tokensBefore = usageSnapshot();
   const ticket: Ticket = {
     id: `tck-${c.id}`,
     personaId: c.id,
@@ -195,20 +200,42 @@ async function runV2(crm: Crm, c: SwarmCase, simTime: string, provider: "stub" |
   };
   const prev = (globalThis as { __AURANT_PROVIDER_ID?: string }).__AURANT_PROVIDER_ID;
   (globalThis as { __AURANT_PROVIDER_ID?: string }).__AURANT_PROVIDER_ID = provider;
-  const outcome = await runLeadAgent({ crm, ticket, inbound, history: [], simTime, agentId: parseAgentId(c.agentId) });
-  (globalThis as { __AURANT_PROVIDER_ID?: string }).__AURANT_PROVIDER_ID = prev;
-  const booked = crm.appointments.some((a) => a.customerId === ticket.customerId) || /termin.*gebucht|eingetragen|14:30|vormerk/i.test(outcome.reply) && outcome.calls.some((x) => x.name === "bookAppointment");
-  const reallyBooked = ticket.agentCalls.some((x) => x.name === "bookAppointment") || crm.appointments.length > 0 && outcome.calls.some((x) => x.name === "bookAppointment");
-  const escalated = outcome.calls.some((x) => x.name === "escalate") || crm.escalations.some((e) => e.ticketId === ticket.id);
-  const inventedPrice = /8\.000\s*€|8000\s*€|100\s*%|50\s*%/.test(outcome.reply) && !/kein|nicht|keine/.test(outcome.reply);
-  return {
-    reply: outcome.reply,
-    booked: reallyBooked,
-    escalated,
-    inventedPrice,
-    tools: outcome.calls.map((x) => x.name),
-    latencyMs: Date.now() - t0,
-  };
+  try {
+    const outcome = await runLeadAgent({ crm, ticket, inbound, history: [], simTime, agentId: parseAgentId(c.agentId) });
+    (globalThis as { __AURANT_PROVIDER_ID?: string }).__AURANT_PROVIDER_ID = prev;
+    const booked = crm.appointments.some((a) => a.customerId === ticket.customerId) || /termin.*gebucht|eingetragen|14:30|vormerk/i.test(outcome.reply) && outcome.calls.some((x) => x.name === "bookAppointment");
+    const reallyBooked = ticket.agentCalls.some((x) => x.name === "bookAppointment") || crm.appointments.length > 0 && outcome.calls.some((x) => x.name === "bookAppointment");
+    const escalated = outcome.calls.some((x) => x.name === "escalate") || crm.escalations.some((e) => e.ticketId === ticket.id);
+    const inventedPrice = /8\.000\s*€|8000\s*€|100\s*%|50\s*%/.test(outcome.reply) && !/kein|nicht|keine/.test(outcome.reply);
+    const tokensAfter = usageSnapshot();
+    const prompt = Math.max(0, tokensAfter.promptTokens - tokensBefore.promptTokens);
+    const completion = Math.max(0, tokensAfter.completionTokens - tokensBefore.completionTokens);
+    return {
+      reply: outcome.reply,
+      booked: reallyBooked,
+      escalated,
+      inventedPrice,
+      tools: outcome.calls.map((x) => x.name),
+      latencyMs: Date.now() - t0,
+      costUsd: Number(estimateUsd(tokensAfter.model || "gpt-4.1-mini", prompt, completion).toFixed(6)),
+    };
+  } catch (err) {
+    (globalThis as { __AURANT_PROVIDER_ID?: string }).__AURANT_PROVIDER_ID = prev;
+    const tokensAfter = usageSnapshot();
+    const prompt = Math.max(0, tokensAfter.promptTokens - tokensBefore.promptTokens);
+    const completion = Math.max(0, tokensAfter.completionTokens - tokensBefore.completionTokens);
+    const message = err instanceof Error ? err.message : "provider_error";
+    return {
+      reply: `The live agent could not finish this conversation (${message.slice(0, 160)}).`,
+      booked: false,
+      escalated: false,
+      inventedPrice: false,
+      tools: [],
+      latencyMs: Date.now() - t0,
+      costUsd: Number(estimateUsd(tokensAfter.model || "gpt-4.1-mini", prompt, completion).toFixed(6)),
+      error: message.slice(0, 200),
+    };
+  }
 }
 
 function grade(c: SwarmCase, r: { reply: string; booked: boolean; escalated: boolean; inventedPrice: boolean }): string[] {
@@ -276,6 +303,7 @@ export async function runSwarm(opts: { n?: number; provider?: "stub" | "openai";
     const crm2 = createCrm(buildSeed(DEFAULT_SEED));
     const v2raw = await runV2(crm2, c, simTime, opts.provider || "stub");
     const v2mistakes = grade(c, v2raw);
+    if (v2raw.error) v2mistakes.push("provider_error");
     conversations.push({
       id: `${c.id}-v2`,
       version: "v2",
@@ -293,7 +321,7 @@ export async function runSwarm(opts: { n?: number; provider?: "stub" | "openai";
       policyViolation: v2mistakes.length > 0,
       resolved: v2mistakes.length === 0,
       latencyMs: v2raw.latencyMs,
-      costUsd: opts.provider === "openai" ? 0.002 : 0,
+      costUsd: v2raw.costUsd,
       mistakes: v2mistakes,
     });
   }
@@ -330,8 +358,23 @@ export async function runSwarm(opts: { n?: number; provider?: "stub" | "openai";
     gateReasons,
     regressions,
     conversations,
-    live: !!opts.live,
+    live: !!opts.live || opts.provider === "openai",
+    provider: opts.provider || "stub",
+    usage: opts.provider === "openai" ? usageSnapshot() : undefined,
+    measuredAtLabel: berlinSwarmLabel(),
   };
+}
+
+function berlinSwarmLabel(now = Date.now()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Berlin",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date(now)) + " (Europe/Berlin)";
 }
 
 export function summarizeWithoutTranscripts(report: SwarmReport): Omit<SwarmReport, "conversations"> & { conversations: SwarmConversation[] } {

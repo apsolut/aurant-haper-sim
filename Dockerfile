@@ -30,6 +30,7 @@ COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/seed ./seed
 COPY --from=build /app/docs ./docs
+COPY --from=build /app/swarm-worker.mjs ./swarm-worker.mjs
 # PGlite is a serverExternalPackage; copy it in case file tracing missed the wasm assets.
 COPY --from=build /app/node_modules/@electric-sql ./node_modules/@electric-sql
 RUN mkdir -p /app/.data && chmod 777 /app/.data

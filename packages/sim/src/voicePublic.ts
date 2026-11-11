@@ -22,6 +22,8 @@ export type VoiceLive = {
   seconds: number;
   maxSeconds: number;
   latencyMs?: number;
+  latencyMedianMs?: number;
+  latencyP95Ms?: number;
   latencySamples: number[];
   barges: number;
   model: string;
@@ -148,3 +150,20 @@ export function emptyVoiceLive(): VoiceLive {
     mode: "live",
   };
 }
+
+export type VoiceMeasurement = {
+  measuredAt: string;
+  measuredAtLabel: string;
+  model: string;
+  scenario: string;
+  medianMs: number;
+  p95Ms: number;
+  sampleCount: number;
+  samples: number[];
+  barges: number;
+  bargeInObserved: boolean;
+  tools: string[];
+  appointmentBooked: boolean;
+  gasEmergencySafe: boolean;
+  callId?: string;
+};

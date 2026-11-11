@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "./paths.js";
+import { loadScaleMeasurement } from "./scaleQueue.js";
 
 export type SegmentId = "emergency-voice" | "lead-booking" | "support-faq" | "back-office-legal" | "gdpr";
 
@@ -77,7 +78,7 @@ export type ControlState = {
   incident: Incident | null;
   lastGreenVersion: string;
   activeVersion: string;
-  scale: { desired: number; running: number; events: ScaleEvent[]; coldStartMs?: number; queueDepth: number; throughput: number; p95Ms: number; live: boolean; note: string };
+  scale: { desired: number; running: number; events: ScaleEvent[]; coldStartMs?: number; queueDepth: number; throughput: number; p95Ms: number; live: boolean; note: string; measuredAtLabel?: string; firstJobMs?: number; jobsCompleted?: number; estimatedCents?: number };
 };
 
 const controlPath = () => path.join(dataDir(), "control-state.json");
@@ -105,16 +106,7 @@ export function defaultControl(): ControlState {
     incident: saved.incident || null,
     lastGreenVersion: saved.lastGreenVersion || "v2.gated",
     activeVersion: saved.activeVersion || "v2.gated",
-    scale: saved.scale || {
-      desired: 1,
-      running: 1,
-      events: [],
-      queueDepth: 0,
-      throughput: 0,
-      p95Ms: 0,
-      live: false,
-      note: "No spike is running. Fly Machines scaling is live when a token is configured; Kubernetes is reference only.",
-    },
+    scale: mergeScale(saved.scale),
   };
 }
 
@@ -156,4 +148,33 @@ export function recoverIncident(existing: Incident): Incident {
   };
   saveControlPartial({ incident: inc, activeVersion: "v2.gated" });
   return inc;
+}
+
+function mergeScale(saved?: ControlState["scale"]): ControlState["scale"] {
+  const measured = loadScaleMeasurement();
+  const fallback: ControlState["scale"] = {
+    desired: 1,
+    running: 1,
+    events: [],
+    queueDepth: 0,
+    throughput: 0,
+    p95Ms: 0,
+    live: false,
+    note: "No spike is running. Fly Machines scaling is live when a token is configured; Kubernetes is reference only.",
+  };
+  const base: ControlState["scale"] = saved || fallback;
+  if (!measured) return base;
+  return {
+    ...base,
+    coldStartMs: base.coldStartMs || measured.coldStartMs,
+    queueDepth: base.queueDepth || measured.queueDepth,
+    throughput: base.throughput || measured.throughput,
+    p95Ms: base.p95Ms || measured.p95Ms,
+    live: base.live || measured.live,
+    measuredAtLabel: base.measuredAtLabel || measured.measuredAtLabel,
+    firstJobMs: base.firstJobMs || measured.firstJobMs,
+    jobsCompleted: base.jobsCompleted || measured.jobsCompleted,
+    estimatedCents: base.estimatedCents ?? measured.estimatedCents,
+    note: base.events.length ? base.note : measured.note,
+  };
 }

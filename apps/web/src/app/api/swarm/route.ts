@@ -5,24 +5,37 @@ import { allowAttack, clientIp, findRepoRoot, runSwarm } from "@aurant-haper/sim
 
 export const dynamic = "force-dynamic";
 
-function loadPublic() {
-  const root = findRepoRoot();
-  const candidates = [
-    path.join(root, "seed", "swarm-latest.json"),
-    path.join(root, "seed", "swarm-public.json"),
-    path.join(root, "reports", "swarm-latest.json"),
-    path.join(root, "reports", "swarm-public.json"),
-  ];
+function loadJson(candidates: string[]) {
   for (const file of candidates) {
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
   }
   return null;
 }
 
+function loadPublic() {
+  const root = findRepoRoot();
+  return loadJson([
+    path.join(root, "seed", "swarm-latest.json"),
+    path.join(root, "seed", "swarm-public.json"),
+    path.join(root, "reports", "swarm-latest.json"),
+    path.join(root, "reports", "swarm-public.json"),
+  ]);
+}
+
+function loadLive() {
+  const root = findRepoRoot();
+  return loadJson([
+    path.join(root, "seed", "swarm-live.json"),
+    path.join(root, "reports", "swarm-live-public.json"),
+    path.join(root, "reports", "swarm-live.json"),
+  ]);
+}
+
 export async function GET() {
   const report = loadPublic();
-  if (!report) return NextResponse.json({ error: "No precomputed swarm is on this instance." }, { status: 404 });
-  return NextResponse.json({ report, precomputed: true });
+  const live = loadLive();
+  if (!report && !live) return NextResponse.json({ error: "No precomputed swarm is on this instance." }, { status: 404 });
+  return NextResponse.json({ report, live, precomputed: true });
 }
 
 export async function POST(req: Request) {

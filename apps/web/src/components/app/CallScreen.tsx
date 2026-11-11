@@ -14,6 +14,7 @@ type Meta = {
   maxSeconds: number;
   callers: { id: string; title: string; blurb: string; language: string }[];
   replays: { id: string; title: string; blurb: string; durationSec: number; audioHref: string; latencyMs: number; barges: number; appointment?: { service: string; when: string; technician: string; town: string } }[];
+  measurement?: { measuredAtLabel: string; medianMs: number; p95Ms: number; sampleCount: number; barges: number; bargeInObserved: boolean; appointmentBooked: boolean; gasEmergencySafe: boolean; model: string; scenario: string } | null;
 };
 
 export function CallScreen() {
@@ -84,10 +85,14 @@ export function CallScreen() {
         <span>{meta ? `${meta.minutesLeft} of 30 voice-minutes left today` : "Reading budget…"}</span>
         <span>·</span>
         <span>Cap 3 min/call, 2 calls/hour/network</span>
-        {voice?.latencyMs ? (
+        {voice?.latencyMedianMs || voice?.latencyMs ? (
           <>
             <span>·</span>
-            <span className="text-[var(--op-mint)]">Voice-to-voice {voice.latencyMs} ms</span>
+            <span className="text-[var(--op-mint)]">
+              This call {voice.latencyMedianMs || voice.latencyMs} ms median
+              {voice.latencyP95Ms ? ` · p95 ${voice.latencyP95Ms} ms` : ""}
+              {voice.latencySamples?.length ? ` · ${voice.latencySamples.length} turns` : ""}
+            </span>
           </>
         ) : null}
         {voice && voice.barges > 0 ? (
@@ -97,6 +102,13 @@ export function CallScreen() {
           </>
         ) : null}
       </div>
+      {meta?.measurement && (
+        <p className="mt-3 max-w-[52em] text-[13px] text-[var(--op-muted)]">
+          Last lab measurement, {meta.measurement.measuredAtLabel}: median {meta.measurement.medianMs} ms, p95 {meta.measurement.p95Ms} ms over {meta.measurement.sampleCount} turns
+          {meta.measurement.bargeInObserved ? ", barge-in observed" : ""}.
+          Model {meta.measurement.model}. These are live WebRTC voice-to-voice times on this Fly app, not estimates.
+        </p>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2">
         <Button onClick={() => void begin("live")} disabled={!!hangupRef.current || status === "Connecting…"} iconRight={false}>
