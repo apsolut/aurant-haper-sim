@@ -53,7 +53,7 @@ export const CATCHMENT_TOWNS = [
   { id: "weidenbruck", name: "Weidenbruck am See", plz: "00012", x: 42, y: 58, inArea: true, workshop: true },
   { id: "reuthauen", name: "Reuthauen", plz: "00024", x: 64, y: 44, inArea: true },
   { id: "kaltenried", name: "Kaltenried", plz: "00031", x: 28, y: 70, inArea: true },
-  { id: "pfenning", name: "Pfenning", plz: "00018", x: 50, y: 36, inArea: true },
+  { id: "pfenning", name: "Pfenning", plz: "00014", x: 50, y: 36, inArea: true },
   { id: "hafenstedt", name: "Hafenstedt", plz: "00080", x: 82, y: 18, inArea: false },
 ] as const;
 
@@ -90,7 +90,7 @@ export const DEMO_CALLERS = [
     blurb: "A Bavarian-flavoured request, then the caller switches to English. The agent should follow.",
     language: "mixed" as const,
     lines: [
-      "Servus, i bin da Sepp Stadler aus Pfenning, PLZ 00018. I brauch a Wartung für d'Heizung, könnts mi bitte in der Woche einteilen?",
+      "Servus, i bin da Sepp Stadler aus Pfenning, PLZ 00014. I brauch a Wartung für d'Heizung, könnts mi bitte in der Woche einteilen?",
       "Sorry, I'll switch to English. Tuesday morning is fine if you have a slot.",
       "Yes, please book that one. Thank you.",
     ],

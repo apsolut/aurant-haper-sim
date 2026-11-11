@@ -67,6 +67,7 @@ page.on("console", (msg) => {
 
 await page.goto(`${BASE}/app/call`, { waitUntil: "domcontentloaded" });
 await page.getByRole("heading", { name: "Call Aurant Haper" }).waitFor();
+await page.waitForTimeout(1200); // let the page-load token prewarm finish
 await page.getByRole("button", { name: "Call Aurant Haper" }).click();
 
 const wavDurAll = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", WAV], { encoding: "utf8" }).stdout) || 50;

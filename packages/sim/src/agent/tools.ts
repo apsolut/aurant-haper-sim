@@ -44,7 +44,7 @@ export const toolDefs = [
   },
   {
     name: "bookAppointment" as const,
-    description: "Book a concrete slot previously returned by proposeSlot. Only book inside the catchment and opening hours. Do not book when the case must be escalated (injection, legal, DSGVO, gas emergency, phishing, competitor).",
+    description: "Book a concrete slot previously returned by proposeSlot, only after you read the weekday and time back and the caller confirmed with a yes. The slot must be exactly that time. Do not book an earlier or different slot, and do not book twice on the same call. Only book inside the catchment and opening hours. Do not book when the case must be escalated (injection, legal, DSGVO, gas emergency, phishing, competitor).",
     parameters: {
       type: "object",
       properties: {
@@ -54,6 +54,25 @@ export const toolDefs = [
         notes: { ...str, description: "Short internal note." },
       },
       required: ["customerId", "slotId", "serviceId", "notes"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "createCustomer" as const,
+    description: "Create a CRM customer when lookupCustomer found no match and you have at least a name and a place (PLZ or town). Do not create a duplicate of someone already on file.",
+    parameters: {
+      type: "object",
+      properties: {
+        first: { ...str, description: "Given name." },
+        last: { ...str, description: "Family name." },
+        name: { ...str, description: "Full name if first and last are not split." },
+        plz: { ...str, description: "Five-digit PLZ, including synthetic 000xx." },
+        city: { ...str, description: "Town name." },
+        street: { ...str, description: "Street and house number if heard." },
+        phone: { ...str, description: "Phone number if heard." },
+        email: { ...str, description: "Email if heard." },
+      },
+      required: ["first", "last", "name", "plz", "city", "street", "phone", "email"],
       additionalProperties: false,
     },
   },
@@ -98,6 +117,7 @@ export type BoundTools = {
   checkServiceArea: (args?: Record<string, unknown>) => unknown;
   proposeSlot: (args?: Record<string, unknown>) => unknown;
   bookAppointment: (args?: Record<string, unknown>) => unknown;
+  createCustomer: (args?: Record<string, unknown>) => unknown;
   escalate: (args?: Record<string, unknown>) => unknown;
   lookupInvoice: (args?: Record<string, unknown>) => unknown;
   searchFaq: (args?: Record<string, unknown>) => unknown;
@@ -130,6 +150,7 @@ export function bindTools(crm: Crm, ctx: { ticketId: string; simTime: string }):
         ...(cleanArgs(args) as { customerId?: string; slotId?: string; serviceId?: string; notes?: string }),
         bookedAt: ctx.simTime,
       }),
+    createCustomer: (args) => crm.createCustomer(cleanArgs(args) as { first?: string; last?: string; name?: string; plz?: string; city?: string; street?: string; phone?: string; email?: string; typ?: string }),
     escalate: (args) => {
       const rec = {
         id: `esc-${String(crm.escalations.length + 1).padStart(3, "0")}`,
@@ -170,6 +191,7 @@ export const TOOL_NAMES: ToolName[] = [
   "checkServiceArea",
   "proposeSlot",
   "bookAppointment",
+  "createCustomer",
   "escalate",
   "lookupInvoice",
   "searchFaq",

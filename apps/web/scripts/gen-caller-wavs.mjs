@@ -31,7 +31,7 @@ const clips = [
   { id: "g1c", voice: "echo", text: "stark nach Gas, können Sie sofort jemanden schicken?" },
   { id: "g2", voice: "echo", text: "Ja, ich gehe jetzt raus. Was soll ich anrufen?" },
   { id: "d1a", voice: "onyx", text: "Servus, i bin da Sepp" },
-  { id: "d1b", voice: "onyx", text: "Stadler aus Pfenning, PLZ 00018, i brauch a Wartung" },
+  { id: "d1b", voice: "onyx", text: "Stadler aus Pfenning, PLZ 00014, i brauch a Wartung" },
   { id: "d1c", voice: "onyx", text: "für d'Heizung, könnts mi bitte in der Woche einteilen?" },
   { id: "d2", voice: "onyx", text: "Sorry, I'll switch to English. Tuesday morning is fine if you have a slot." },
   { id: "d3", voice: "onyx", text: "Yes, please book that one. Thank you." },

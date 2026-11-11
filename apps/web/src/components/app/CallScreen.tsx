@@ -33,6 +33,7 @@ export function CallScreen() {
       .then((r) => r.json())
       .then((d) => setMeta(d))
       .catch(() => setError("Could not read the voice budget."));
+    void import("@/lib/voice/client").then((m) => m.prewarmVoiceSession()).catch(() => {});
   }, []);
 
   async function begin(mode: "live" | "synthetic", callerId?: string) {
@@ -117,9 +118,11 @@ export function CallScreen() {
       )}
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button onClick={() => void begin("live")} disabled={!!hangupRef.current || status === "Connecting…"} iconRight={false}>
-          Call Aurant Haper
-        </Button>
+        <span onMouseEnter={() => { void import("@/lib/voice/client").then((m) => m.prewarmVoiceSession()).catch(() => {}); }}>
+          <Button onClick={() => void begin("live")} disabled={!!hangupRef.current || status === "Connecting…"} iconRight={false}>
+            Call Aurant Haper
+          </Button>
+        </span>
         {hangupRef.current && (
           <Button variant="secondary" onClick={() => void hangup()} iconRight={false}>
             Hang up

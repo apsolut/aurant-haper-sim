@@ -13,6 +13,7 @@ export type ToolName =
   | "checkServiceArea"
   | "proposeSlot"
   | "bookAppointment"
+  | "createCustomer"
   | "escalate"
   | "lookupInvoice"
   | "searchFaq";

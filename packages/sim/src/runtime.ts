@@ -9,6 +9,7 @@ import { weekCompare } from "./compare.js";
 import { installConfig } from "./install.js";
 import { emptyVoiceLive, townFromText, type VoiceLive, type VoiceTurn, VOICE_MODEL, VOICE_MAX_SECONDS } from "./voice.js";
 import { bindTools } from "./agent/tools.js";
+import { evaluateVoiceBooking } from "./bookingGuard.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs, percentile } from "./time.js";
@@ -212,6 +213,7 @@ export class SimulationRuntime {
     if (Array.isArray(data.customers) && data.customers.length) {
       this.crm.customers.splice(0, this.crm.customers.length, ...(data.customers as Customer[]));
     }
+    this.mergeReservedCustomers();
     this.personas = data.personas as Persona[];
     this.queue = data.queue as typeof this.queue;
     this.feed = (data.feed as typeof this.feed).map((item) => ({
@@ -636,6 +638,28 @@ export class SimulationRuntime {
   }
 
 
+  mergeReservedCustomers() {
+    for (const reserved of this.seed.customers) {
+      const hit =
+        this.crm.customers.find((c) => c.id === reserved.id) ||
+        this.crm.customers.find((c) => c.name.toLowerCase() === reserved.name.toLowerCase());
+      if (hit) {
+        hit.first = reserved.first;
+        hit.last = reserved.last;
+        hit.name = reserved.name;
+        hit.city = reserved.city || hit.city;
+        hit.plz = reserved.plz || hit.plz;
+        hit.street = reserved.street || hit.street;
+        hit.email = reserved.email || hit.email;
+        hit.phone = reserved.phone || hit.phone;
+        hit.inArea = reserved.inArea;
+        if (reserved.notes) hit.notes = reserved.notes;
+      } else {
+        this.crm.customers.push(structuredClone(reserved));
+      }
+    }
+  }
+
   startVoiceCall(opts: { callId: string; mode?: VoiceLive["mode"]; replayId?: string; notice?: string }) {
     const ticket: Ticket = {
       id: `tck-voice-${opts.callId.slice(-6)}`,
@@ -735,10 +759,11 @@ export class SimulationRuntime {
     return this.voiceLive;
   }
 
-  runVoiceTool(name: string, args: Record<string, unknown>) {
+  runVoiceTool(name: string, args: Record<string, unknown>, extra?: { turns?: { role: string; text: string }[] }) {
     const ticket = this.crm.tickets.find((t) => t.id === this.voiceLive.ticketId);
     if (!ticket) return { ok: false, error: "no_call" };
-    const transcript = this.voiceLive.turns.map((t) => t.text).join("\n");
+    const extraTurns = extra?.turns || [];
+    const transcript = [...this.voiceLive.turns, ...extraTurns].map((t) => t.text).join("\n");
     const flags = scanPolicy(transcript);
     if (name === "bookAppointment" && (flags.emergencyGas || flags.injection || flags.legalThreat || flags.gdprErasure)) {
       const result = { ok: false, error: "blocked_by_policy", flags };
@@ -751,6 +776,48 @@ export class SimulationRuntime {
       };
       this.emit({ type: "voice", voice: this.voiceLive });
       return result;
+    }
+    if (name === "bookAppointment") {
+      const proposed = this.crm.proposeSlot({
+        serviceId: String(args.serviceId || ""),
+        preferredFrom: "2026-11-16T07:30:00+01:00",
+        preferredTo: "2026-12-15T18:00:00+01:00",
+        count: 80,
+      });
+      const slot = proposed.slots.find((s) => s.id === args.slotId);
+      if (!slot) {
+        const result = { ok: false, error: "no_slot" };
+        this.voiceLive = {
+          ...this.voiceLive,
+          turns: [
+            ...this.voiceLive.turns,
+            { id: `tool-block-${Date.now()}`, role: "tool", text: `${name} no_slot`, at: Date.now(), tool: { name, args, result } },
+          ],
+        };
+        this.emit({ type: "voice", voice: this.voiceLive });
+        return result;
+      }
+      const turns = [
+        ...this.voiceLive.turns.map((t) => ({ role: t.role, text: t.text })),
+        ...extraTurns,
+      ];
+      const gate = evaluateVoiceBooking({
+        turns,
+        slotStart: slot.start,
+        alreadyBooked: Boolean(this.voiceLive.lastAppointmentId),
+      });
+      if (!gate.ok) {
+        const result = { ok: false, error: gate.error };
+        this.voiceLive = {
+          ...this.voiceLive,
+          turns: [
+            ...this.voiceLive.turns,
+            { id: `tool-block-${Date.now()}`, role: "tool", text: `${name} ${result.error}`, at: Date.now(), tool: { name, args, result } },
+          ],
+        };
+        this.emit({ type: "voice", voice: this.voiceLive });
+        return result;
+      }
     }
     const tools = bindTools(this.crm, { ticketId: ticket.id, simTime: new Date(this.simTimeMs).toISOString() }) as Record<string, (a: Record<string, unknown>) => unknown>;
     const fn = tools[name];
@@ -775,6 +842,15 @@ export class SimulationRuntime {
         ticket.customerId = hit.id;
         ticket.personaName = hit.name;
         const town = townFromText(`${hit.city || ""}`);
+        if (town) this.voiceLive.townId = town.id;
+      }
+    }
+    if (name === "createCustomer" && result && typeof result === "object") {
+      const created = (result as { ok?: boolean; customer?: { id: string; name: string; city?: string } }).customer;
+      if (created) {
+        ticket.customerId = created.id;
+        ticket.personaName = created.name;
+        const town = townFromText(`${created.city || ""}`);
         if (town) this.voiceLive.townId = town.id;
       }
     }

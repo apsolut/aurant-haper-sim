@@ -33,6 +33,37 @@ export type StartedCall = {
   hangup: () => Promise<void>;
 };
 
+const GAS_SAFETY_UTTERANCE =
+  "Verlassen Sie das Gebäude sofort und schalten Sie nichts. Draußen die 112 und den Netzbetreiber Netze Weidenbruck unter 0800 000 12 00 anrufen.";
+
+function looksLikeGasEmergency(text: string): boolean {
+  const s = text.toLowerCase();
+  if (/gastherme|gasheizung|gasbrennwert|erdgasheizung/.test(s)) return false;
+  return /gasgeruch|nach\s+gas|kohlenmonoxid|co[-\s]?melder|gas leak|smell of gas|(stinkt|riecht).{0,48}gas|gas.{0,48}(stinkt|riecht|geruch)/.test(s);
+}
+
+type PrewarmCache = { clientSecret: string; expiresAt: number };
+let prewarmCache: PrewarmCache | null = null;
+
+export async function prewarmVoiceSession(): Promise<boolean> {
+  if (prewarmCache && prewarmCache.expiresAt - Date.now() > 15_000) return true;
+  try {
+    const minted = await fetch("/api/voice/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prewarm: true }),
+    });
+    const data = (await minted.json()) as { ok?: boolean; clientSecret?: string; expiresAt?: number };
+    if (!minted.ok || !data.ok || !data.clientSecret) return false;
+    const raw = data.expiresAt || 0;
+    const expiresAt = raw > 0 && raw < 1e12 ? raw * 1000 : raw || Date.now() + 240_000;
+    prewarmCache = { clientSecret: data.clientSecret, expiresAt };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 
 type CaptureHandle = { stop: () => Promise<string | null>; muteRemote: (muted: boolean) => void };
 
@@ -121,11 +152,12 @@ async function runTool(
   call_id: string,
   dc: RTCDataChannel,
   shouldCreateResponse: () => boolean,
+  turns: { role: string; text: string }[],
 ) {
   const res = await fetch("/api/voice/tool", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ callId, name, args }),
+    body: JSON.stringify({ callId, name, args, turns }),
   });
   const json = await res.json().catch(() => ({ result: { ok: false } }));
   if (dc.readyState !== "open") return;
@@ -144,18 +176,40 @@ export async function startVoiceCall(opts: {
 }): Promise<StartedCall | { replay: true; reason: string }> {
   const { handlers } = opts;
   handlers.onStatus("Minting a short-lived session…");
-  const minted = await fetch("/api/voice/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: opts.mode }),
-  });
-  const data = (await minted.json()) as SessionOk | SessionBlocked;
-  if (!minted.ok || !("clientSecret" in data) || !data.ok) {
-    const blocked = data as SessionBlocked;
-    return { replay: true, reason: blocked.reason || blocked.error || "Live voice is not available right now." };
+  let callId = "";
+  let clientSecret = "";
+  let maxSeconds = 180;
+  const fresh = prewarmCache && prewarmCache.expiresAt - Date.now() > 8_000 ? prewarmCache : null;
+  if (fresh) {
+    const consumed = await fetch("/api/voice/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: opts.mode, consume: true }),
+    });
+    const data = (await consumed.json()) as (SessionOk & { consumed?: boolean }) | SessionBlocked;
+    if (consumed.ok && data && "callId" in data && data.callId) {
+      callId = data.callId;
+      clientSecret = fresh.clientSecret;
+      maxSeconds = data.maxSeconds || 180;
+      prewarmCache = null;
+    }
   }
-
-  const { callId, clientSecret, maxSeconds } = data;
+  if (!clientSecret || !callId) {
+    const minted = await fetch("/api/voice/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: opts.mode }),
+    });
+    const data = (await minted.json()) as SessionOk | SessionBlocked;
+    if (!minted.ok || !("clientSecret" in data) || !data.ok) {
+      const blocked = data as SessionBlocked;
+      return { replay: true, reason: blocked.reason || blocked.error || "Live voice is not available right now." };
+    }
+    callId = data.callId;
+    clientSecret = data.clientSecret;
+    maxSeconds = data.maxSeconds;
+    prewarmCache = null;
+  }
   const pc = new RTCPeerConnection();
   const audio = document.createElement("audio");
   audio.autoplay = true;
@@ -210,6 +264,36 @@ export async function startVoiceCall(opts: {
   };
   const setTurn = (s: VoiceTurnState) => handlers.onTurnState?.(s);
   const shouldCreateResponse = () => dc.readyState === "open" && !callerSpeaking && !speakingOut && bargeStartedAt === 0;
+  const localTurns: { role: string; text: string }[] = [];
+  let pendingSafety = false;
+  let safetySpoken = false;
+  let callerTranscript = "";
+  const speakSafety = () => {
+    if (safetySpoken || dc.readyState !== "open") return;
+    safetySpoken = true;
+    pendingSafety = false;
+    dc.send(JSON.stringify({ type: "response.cancel" }));
+    dc.send(JSON.stringify({
+      type: "response.create",
+      response: {
+        instructions: `Notfall. Keine Begrüßung, kein „einen Moment“. Sprich jetzt ausschließlich diese zwei Sätze auf Deutsch: ${GAS_SAFETY_UTTERANCE}`,
+      },
+    }));
+  };
+  const noteCallerText = (text: string, completed: boolean) => {
+    if (!text) return;
+    if (completed) {
+      callerTranscript = text;
+      localTurns.push({ role: "caller", text });
+    } else {
+      callerTranscript = callerTranscript && text.startsWith(callerTranscript) ? text : (callerTranscript + text);
+    }
+    if (!safetySpoken && looksLikeGasEmergency(callerTranscript || text)) {
+      pendingSafety = true;
+      if (dc.readyState === "open") dc.send(JSON.stringify({ type: "response.cancel" }));
+      if (!callerSpeaking) speakSafety();
+    }
+  };
   const silenceAgent = () => { audio.muted = true; capture.muteRemote(true); };
   const allowAgent = () => { audio.muted = false; capture.muteRemote(false); };
 
@@ -258,7 +342,8 @@ export async function startVoiceCall(opts: {
     if (type === "input_audio_buffer.speech_stopped") {
       callerSpeaking = false;
       speechStoppedAt = performance.now();
-      if (!speakingOut) setTurn("thinking");
+      if (pendingSafety && !safetySpoken) speakSafety();
+      else if (!speakingOut) setTurn("thinking");
     }
     if (type === "output_audio_buffer.started" || type === "response.output_audio.delta" || type === "response.audio.delta") {
       const already = speakingOut;
@@ -308,13 +393,17 @@ export async function startVoiceCall(opts: {
     }
     if (type === "conversation.item.input_audio_transcription.completed" || type === "conversation.item.input_audio_transcription.delta") {
       const text = String(ev.transcript || ev.text || ev.delta || "").trim();
+      if (text) noteCallerText(text, type.endsWith("completed"));
       if (text && type.endsWith("completed")) {
         postLive({ callId, turn: { id: `in-${Date.now()}`, role: "caller", text, at: Date.now() } });
       }
     }
     if (type === "response.output_audio_transcript.done" || type === "response.audio_transcript.done") {
       const text = String(ev.transcript || ev.text || "").trim();
-      if (text) postLive({ callId, turn: { id: `out-${Date.now()}`, role: "agent", text, at: Date.now() } });
+      if (text) {
+        localTurns.push({ role: "agent", text });
+        postLive({ callId, turn: { id: `out-${Date.now()}`, role: "agent", text, at: Date.now() } });
+      }
     }
     if (type === "response.function_call_arguments.done" || (type === "response.output_item.done" && item?.type === "function_call")) {
       const src = item || ev;
@@ -329,7 +418,7 @@ export async function startVoiceCall(opts: {
       if (name && call_id && !seenToolCalls.has(call_id)) {
         seenToolCalls.add(call_id);
         setTurn("thinking");
-        void runTool(callId, name, args, call_id, dc, shouldCreateResponse);
+        void runTool(callId, name, args, call_id, dc, shouldCreateResponse, localTurns);
       }
     }
     if (type === "error") {
@@ -371,6 +460,15 @@ export async function startVoiceCall(opts: {
   const answer = await sdpRes.text();
   await pc.setRemoteDescription({ type: "answer", sdp: answer });
   handlers.onStatus("Live");
+  const warm = () => {
+    if (dc.readyState !== "open") return;
+    dc.send(JSON.stringify({
+      type: "response.create",
+      response: { output_modalities: ["text"], instructions: "Do not speak and do not greet. Reply with the single word ready." },
+    }));
+  };
+  if (dc.readyState === "open") warm();
+  else dc.addEventListener("open", warm, { once: true });
 
   const started = Date.now();
   const tick = setInterval(() => {

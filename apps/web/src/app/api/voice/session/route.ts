@@ -44,9 +44,10 @@ export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: "Voice is not configured on this instance.", replay: true, replays: VOICE_REPLAYS }, { status: 503 });
   }
+  const body = (await req.json().catch(() => ({}))) as { mode?: string; prewarm?: boolean; consume?: boolean };
   const ip = clientIp(req.headers);
   const measure = secretHeaderMatches(req.headers.get("x-ahs-measure"), process.env.VOICE_MEASURE_TOKEN);
-  const gate = allowVoiceCall(ip, Date.now(), { skipIpLimit: measure });
+  const gate = allowVoiceCall(ip, Date.now(), { skipIpLimit: measure, prewarm: !!body.prewarm });
   if (!gate.ok) {
     const reason =
       gate.reason === "ip"
@@ -57,9 +58,26 @@ export async function POST(req: Request) {
 
   const callId = `vc-${Date.now().toString(36)}`;
   const safety = `aurant-haper:${ip === "unknown" ? "anon" : ip.slice(0, 32)}`;
+  const mode = body.mode === "synthetic" ? "synthetic" : "live";
 
   try {
+    if (body.consume) {
+      const rt = getRuntime();
+      const live = rt.startVoiceCall({ callId, mode });
+      return NextResponse.json({
+        ok: true,
+        callId,
+        model: VOICE_MODEL,
+        maxSeconds: VOICE_MAX_SECONDS,
+        minutesLeft: gate.minutesLeft,
+        remainingCalls: gate.remaining,
+        ticketId: live.ticketId,
+        consumed: true,
+      });
+    }
+
     async function mint(turn: RealtimeTurnDetection = realtimeTurnDetection()) {
+      const ttl = body.prewarm ? 300 : 60;
       const res = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
         method: "POST",
         headers: {
@@ -67,7 +85,7 @@ export async function POST(req: Request) {
           "Content-Type": "application/json",
           "OpenAI-Safety-Identifier": safety,
         },
-        body: JSON.stringify({ session: realtimeSessionConfig(turn), expires_after: { anchor: "created_at", seconds: 60 } }),
+        body: JSON.stringify({ session: realtimeSessionConfig(turn), expires_after: { anchor: "created_at", seconds: ttl } }),
       });
       const data = (await res.json()) as {
         value?: string;
@@ -91,9 +109,21 @@ export async function POST(req: Request) {
     if (!secret) {
       return NextResponse.json({ error: "The voice session arrived without a client secret.", replay: true, replays: VOICE_REPLAYS }, { status: 502 });
     }
-    const mode = ((await req.json().catch(() => ({}))) as { mode?: string }).mode;
+    const expiresAt = data.expires_at || data.client_secret?.expires_at;
+    if (body.prewarm) {
+      return NextResponse.json({
+        ok: true,
+        prewarmed: true,
+        model: VOICE_MODEL,
+        maxSeconds: VOICE_MAX_SECONDS,
+        minutesLeft: gate.minutesLeft,
+        remainingCalls: gate.remaining,
+        clientSecret: secret,
+        expiresAt,
+      });
+    }
     const rt = getRuntime();
-    const live = rt.startVoiceCall({ callId, mode: mode === "synthetic" ? "synthetic" : "live" });
+    const live = rt.startVoiceCall({ callId, mode });
     return NextResponse.json({
       ok: true,
       callId,
@@ -102,7 +132,7 @@ export async function POST(req: Request) {
       minutesLeft: gate.minutesLeft,
       remainingCalls: gate.remaining,
       clientSecret: secret,
-      expiresAt: data.expires_at || data.client_secret?.expires_at,
+      expiresAt,
       ticketId: live.ticketId,
     });
   } catch {

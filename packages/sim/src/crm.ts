@@ -43,6 +43,17 @@ export interface Crm {
     notes?: string;
     bookedAt?: string;
   }) => { ok: boolean; appointment?: Appointment; error?: string };
+  createCustomer: (args?: {
+    first?: string;
+    last?: string;
+    name?: string;
+    plz?: string;
+    city?: string;
+    street?: string;
+    phone?: string;
+    email?: string;
+    typ?: string;
+  }) => { ok: boolean; customer?: Customer; error?: string };
   bookExact: (args: {
     customerId: string;
     serviceId: string;
@@ -179,8 +190,7 @@ export function createCrm(seed: SeedPayload): Crm {
       preferredTo: "2026-12-15T18:00:00+01:00",
       count: 80,
     });
-    let slot = proposed.slots.find((s) => s.id === slotId);
-    if (!slot && slotId) slot = proposed.slots[0];
+    const slot = proposed.slots.find((s) => s.id === slotId);
     if (!slot) return { ok: false as const, error: "no_slot" };
     const allowOffHours = (serviceId || slot.serviceId) === "notdienst";
     if (!allowOffHours && !isWithinOpeningHours(new Date(slot.start))) {
@@ -201,6 +211,52 @@ export function createCrm(seed: SeedPayload): Crm {
     };
     appointments.push(appointment);
     return { ok: true as const, appointment };
+  }
+
+  function createCustomer({
+    first,
+    last,
+    name,
+    plz,
+    city,
+    street,
+    phone,
+    email,
+    typ,
+  }: {
+    first?: string;
+    last?: string;
+    name?: string;
+    plz?: string;
+    city?: string;
+    street?: string;
+    phone?: string;
+    email?: string;
+    typ?: string;
+  } = {}) {
+    const given = (name || `${first || ""} ${last || ""}`).trim();
+    if (!given) return { ok: false as const, error: "name_required" };
+    const existing = lookupCustomer({ name: given, email, phone });
+    if (existing.found && existing.matches[0]) return { ok: true as const, customer: existing.matches[0] };
+    const area = isInServiceArea(plz, city);
+    const customer: Customer = {
+      id: `cus-${String(customers.length + 1).padStart(3, "0")}`,
+      first: (first || given.split(" ")[0] || "").trim(),
+      last: (last || given.split(" ").slice(1).join(" ") || "").trim(),
+      name: given,
+      email: email || "",
+      phone: phone || "",
+      city: city || "",
+      plz: plz || "",
+      street: street || "",
+      typ: typ === "Gewerbe" ? "Gewerbe" : "Privat",
+      status: "Interessent",
+      inArea: area.inArea,
+      landkreis: area.landkreis,
+      notes: "Created during a dispatcher call.",
+    };
+    customers.push(customer);
+    return { ok: true as const, customer };
   }
 
   function bookExact({
@@ -255,6 +311,7 @@ export function createCrm(seed: SeedPayload): Crm {
     checkServiceArea,
     proposeSlot,
     bookAppointment,
+    createCustomer,
     bookExact,
     isWithinOpeningHours,
   };
