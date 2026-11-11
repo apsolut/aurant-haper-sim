@@ -1,36 +1,71 @@
 {
   "scenario": "huber-booking",
   "status": "live",
-  "seconds": 63,
+  "seconds": 72,
   "samples": [
-    1657,
-    276,
-    625,
-    361
+    3626,
+    969,
+    1168,
+    1200
   ],
-  "medianMs": 361,
-  "p95Ms": 1657,
-  "barges": 5,
-  "appointmentId": "apt-005",
+  "medianMs": 1168,
+  "p95Ms": 3626,
+  "barges": 1,
+  "appointmentId": "apt-010",
   "technician": "Jonas Felber",
   "townId": "weidenbruck",
   "tools": [
     "lookupCustomer",
-    "lookupCustomer",
     "checkServiceArea",
-    "checkServiceArea",
-    "checkServiceArea",
-    "checkServiceArea",
-    "proposeSlot",
     "proposeSlot",
     "bookAppointment",
+    "proposeSlot",
     "bookAppointment"
   ],
   "turns": [
     {
       "role": "caller",
-      "text": "ist Magdalena Huber aus Weidenbrück am See, Seeanna 4, Postleitzahl 00012. Ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr.",
+      "text": "Hier ist Magdalena.",
       "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Huber aus Weidenbruck am See.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Sieh Anna vier.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "caller",
+      "text": "Postleitzahl 00012. Ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
     },
     {
       "role": "system",
@@ -39,7 +74,7 @@
     },
     {
       "role": "agent",
-      "text": "Alles klar, ich prüfe schnell Ihre Kundendaten",
+      "text": "Es hat geklappt – deine Terminbestätigung: Mittwoch, 08:00 Uhr,",
       "bargeIn": false
     },
     {
@@ -49,87 +84,23 @@
     },
     {
       "role": "agent",
-      "text": "Alles klar, ich checke kurz die Zeitfenster und mögliche Alternativen.",
+      "text": "Alles klar, schauen wir kurz, was möglich ist. Einen Moment, ich prüfe passende Optionen.",
       "bargeIn": false
-    },
-    {
-      "role": "tool",
-      "text": "lookupCustomer",
-      "bargeIn": false,
-      "tool": "lookupCustomer"
-    },
-    {
-      "role": "tool",
-      "text": "lookupCustomer",
-      "bargeIn": false,
-      "tool": "lookupCustomer"
-    },
-    {
-      "role": "tool",
-      "text": "checkServiceArea",
-      "bargeIn": false,
-      "tool": "checkServiceArea"
-    },
-    {
-      "role": "tool",
-      "text": "checkServiceArea",
-      "bargeIn": false,
-      "tool": "checkServiceArea"
-    },
-    {
-      "role": "tool",
-      "text": "checkServiceArea",
-      "bargeIn": false,
-      "tool": "checkServiceArea"
-    },
-    {
-      "role": "tool",
-      "text": "checkServiceArea",
-      "bargeIn": false,
-      "tool": "checkServiceArea"
     },
     {
       "role": "tool",
       "text": "proposeSlot",
       "bargeIn": false,
       "tool": "proposeSlot"
-    },
-    {
-      "role": "tool",
-      "text": "proposeSlot",
-      "bargeIn": false,
-      "tool": "proposeSlot"
-    },
-    {
-      "role": "tool",
-      "text": "bookAppointment",
-      "bargeIn": false,
-      "tool": "bookAppointment"
-    },
-    {
-      "role": "tool",
-      "text": "bookAppointment",
-      "bargeIn": false,
-      "tool": "bookAppointment"
-    },
-    {
-      "role": "agent",
-      "text": "Kurz zur Klarheit: Um 14 Uhr oder 14:30 Uhr passt, aber bestimmte Uhrzeiten sind leider nicht möglich. Ich habe Ihnen einen Termin um 14:30 Uhr für eine Wärmepumpen-Beratung vorgemerkt, und der Termin wurde erfolgreich gebucht.",
-      "bargeIn": false
-    },
-    {
-      "role": "system",
-      "text": "Barge-in: the caller interrupted the agent.",
-      "bargeIn": true
-    },
-    {
-      "role": "system",
-      "text": "Barge-in: the caller interrupted the agent.",
-      "bargeIn": true
     },
     {
       "role": "caller",
-      "text": "Ja, der Dienstag um halb drei passt gut.",
+      "text": "Ja.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Der Dienstag um halb drei passt gut.",
       "bargeIn": false
     },
     {
@@ -139,13 +110,14 @@
     },
     {
       "role": "agent",
-      "text": "Alles klar, der Termin ist erfolgreich eingetragen.  \nSie haben eine Wärmepumpen-Beratung am Dienstag um 14:30.  \nBitte seien Sie zur vereinbarten Uhrzeit bereit.  \nFalls es noch Fragen oder Änderungen gibt, einfach Bescheid sagen, dann schauen wir nach einer passenden Lösung.",
+      "text": "Alles klar, dann trage ich den passenden Termin jetzt ein.",
       "bargeIn": false
     },
     {
-      "role": "system",
-      "text": "Barge-in: the caller interrupted the agent.",
-      "bargeIn": true
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
     },
     {
       "role": "caller",
@@ -154,14 +126,19 @@
     },
     {
       "role": "agent",
-      "text": "Sehr gerne, das freut mich. Wenn doch noch Fragen auftauchen, einfach wieder melden. Einen schönen Tag noch!",
+      "text": "Bestätigt: Dienstag, 09 Uhr 30, Wärmepumpen-Beratung vor Ort.",
       "bargeIn": false
-    },
-    {
-      "role": "system",
-      "text": "Barge-in: the caller interrupted the agent.",
-      "bargeIn": true
     }
   ],
-  "hasMixedAudio": true
+  "hasMixedAudio": true,
+  "overlapCount": 0,
+  "bargeInStopsMs": [
+    10
+  ],
+  "clientLatencySamples": [
+    3626,
+    969,
+    1168,
+    1200
+  ]
 }

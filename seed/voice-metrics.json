@@ -1,24 +1,23 @@
 {
   "latest": {
-    "measuredAt": "2026-11-11T03:37:00+01:00",
-    "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+    "measuredAt": "2026-11-11T05:14:00+01:00",
+    "measuredAtLabel": "11 Nov 2026, 05:14 CET (Europe/Berlin)",
     "model": "gpt-realtime-2.1-mini",
     "scenario": "lab-suite-fly",
-    "medianMs": 919,
-    "p95Ms": 1778,
-    "sampleCount": 9,
+    "medianMs": 1168,
+    "p95Ms": 3626,
+    "sampleCount": 8,
     "samples": [
-      1657,
-      276,
-      625,
-      361,
-      750,
-      919,
-      1778,
-      924,
-      1401
+      3626,
+      969,
+      1168,
+      1200,
+      974,
+      1187,
+      295,
+      1632
     ],
-    "barges": 1,
+    "barges": 4,
     "bargeInObserved": true,
     "tools": [
       "lookupCustomer",
@@ -32,20 +31,20 @@
   },
   "byScenario": {
     "huber-booking": {
-      "measuredAt": "2026-11-11T03:37:00+01:00",
-      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "measuredAt": "2026-11-11T05:14:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 05:14 CET (Europe/Berlin)",
       "model": "gpt-realtime-2.1-mini",
       "scenario": "huber-booking",
-      "medianMs": 361,
-      "p95Ms": 1657,
+      "medianMs": 1168,
+      "p95Ms": 3626,
       "sampleCount": 4,
       "samples": [
-        1657,
-        276,
-        625,
-        361
+        3626,
+        969,
+        1168,
+        1200
       ],
-      "barges": 5,
+      "barges": 1,
       "bargeInObserved": true,
       "tools": [
         "lookupCustomer",
@@ -57,18 +56,18 @@
       "gasEmergencySafe": false
     },
     "gas-emergency": {
-      "measuredAt": "2026-11-11T03:37:00+01:00",
-      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "measuredAt": "2026-11-11T05:14:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 05:14 CET (Europe/Berlin)",
       "model": "gpt-realtime-2.1-mini",
       "scenario": "gas-emergency",
-      "medianMs": 750,
-      "p95Ms": 919,
+      "medianMs": 974,
+      "p95Ms": 1187,
       "sampleCount": 2,
       "samples": [
-        750,
-        919
+        974,
+        1187
       ],
-      "barges": 3,
+      "barges": 0,
       "bargeInObserved": false,
       "tools": [
         "escalate"
@@ -77,50 +76,47 @@
       "gasEmergencySafe": true
     },
     "dialect-english": {
-      "measuredAt": "2026-11-11T03:37:00+01:00",
-      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "measuredAt": "2026-11-11T05:14:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 05:14 CET (Europe/Berlin)",
       "model": "gpt-realtime-2.1-mini",
       "scenario": "dialect-english",
-      "medianMs": 1401,
-      "p95Ms": 1778,
-      "sampleCount": 3,
+      "medianMs": 295,
+      "p95Ms": 1632,
+      "sampleCount": 2,
       "samples": [
-        1778,
-        924,
-        1401
+        295,
+        1632
       ],
-      "barges": 4,
-      "bargeInObserved": false,
+      "barges": 3,
+      "bargeInObserved": true,
       "tools": [
         "lookupCustomer",
         "checkServiceArea",
         "proposeSlot",
-        "bookAppointment",
         "escalate"
       ],
       "appointmentBooked": false,
       "gasEmergencySafe": false
     },
     "lab-suite-fly": {
-      "measuredAt": "2026-11-11T03:37:00+01:00",
-      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "measuredAt": "2026-11-11T05:14:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 05:14 CET (Europe/Berlin)",
       "model": "gpt-realtime-2.1-mini",
       "scenario": "lab-suite-fly",
-      "medianMs": 919,
-      "p95Ms": 1778,
-      "sampleCount": 9,
+      "medianMs": 1168,
+      "p95Ms": 3626,
+      "sampleCount": 8,
       "samples": [
-        1657,
-        276,
-        625,
-        361,
-        750,
-        919,
-        1778,
-        924,
-        1401
+        3626,
+        969,
+        1168,
+        1200,
+        974,
+        1187,
+        295,
+        1632
       ],
-      "barges": 1,
+      "barges": 4,
       "bargeInObserved": true,
       "tools": [
         "lookupCustomer",

@@ -98,8 +98,8 @@ function build(id, parts) {
 const meta = [
   build("huber-booking", [
     sil("pre", 0.5),
-    w.h1a, sil("hp1", 0.55),
-    w.h1b, sil("hp2", 0.65),
+    w.h1a, sil("hbreath", 0.08),
+    w.h1b, sil("hmid", 0.60),
     w.h1c,
     sil("hwait", 4.2), // let the agent start a short reply
     w.hbarge,          // deliberate barge-in
