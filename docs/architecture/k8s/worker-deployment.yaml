@@ -1,0 +1,26 @@
+# Reference only — not applied in the hosted demo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aurant-haper-worker
+  labels: { app: aurant-haper, role: swarm-worker }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: aurant-haper, role: swarm-worker }
+  template:
+    metadata:
+      labels: { app: aurant-haper, role: swarm-worker }
+    spec:
+      containers:
+        - name: worker
+          image: registry.example.com/aurant-haper-worker:v2
+          env:
+            - { name: ROLE, value: swarm-worker }
+            - { name: QUEUE_URL, valueFrom: { secretKeyRef: { name: aurant-queue, key: url } } }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: 8787 }
+            periodSeconds: 5

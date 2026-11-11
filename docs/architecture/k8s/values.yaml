@@ -1,0 +1,14 @@
+# Reference Helm values for an enterprise port of the same worker design.
+worker:
+  image: registry.example.com/aurant-haper-worker:v2
+  minReplicas: 1
+  maxReplicas: 20
+  scaleTargetQueueLength: 8
+  cooldownSeconds: 120
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+slo:
+  judgeScore: 0.90
+  policyViolationRate: 0.03
+  p95LatencyMs: 2500

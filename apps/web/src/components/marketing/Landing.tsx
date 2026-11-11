@@ -36,20 +36,26 @@ export function Landing() {
             <Eyebrow>SIMULATOR</Eyebrow>
           </div>
           <h1 className="ah-enter-lcp mt-4 max-w-[18ch] text-balance text-[40px] font-medium leading-[44px] tracking-[-0.03em] md:text-[52px] md:leading-[56px] xl:text-[64px] xl:leading-[68px]" style={{ animationDelay: "60ms" }}>
-            Prove the agent can survive a Bavarian Monday.
+            Not a chatbot demo. A whole company your agents have to survive.
           </h1>
         </div>
         <div>
           <p className="ah-enter max-w-[36em] text-pretty text-[18px] leading-7 tracking-[-0.03em] text-[var(--op-muted)] md:text-[20px]" style={{ animationDelay: "120ms" }}>
-            A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three deployed agents — the lead qualifier and booker, website support, and the back-office inbox — share one graded week. Every move is scored, including the ones that should fail.
+            A fictional Heizungsbauer in Weidenbruck am See. Call the dispatcher live in the browser, run a 208-conversation release gate, and inspect the control plane — models, judges, scale in seconds, and auto-remediation. Every customer, ticket and euro is simulated.
           </p>
           <div className="ah-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
-            <Button href="/app" dataCta="primary">
-              Open live dashboard
+            <Button href="/app/call" dataCta="primary">
+              Call Aurant Haper
             </Button>
-            <Button variant="secondary" iconRight={false} dataCta="secondary" onClick={() => setDemoOpen(true)}>
+            <Button variant="secondary" href="/app/release" iconRight={false} dataCta="secondary">
+              Run the release gate
+            </Button>
+          </div>
+          <div className="ah-enter mt-3 flex flex-wrap items-center gap-4" style={{ animationDelay: "220ms" }}>
+            <Button variant="ghost" iconRight={false} onClick={() => setDemoOpen(true)}>
               Watch the 3-minute demo
             </Button>
+            <Link href="/app" className="text-[16px] text-[var(--op-mint)]">Open live dashboard</Link>
           </div>
         </div>
       </section>
@@ -156,6 +162,37 @@ export function Landing() {
             Talk about an install
           </Button>
         </div>
+      </Reveal>
+
+      
+      <Reveal as="section" className="px-6 py-20 md:py-24 xl:px-[120px]"><div id="architecture">
+        <Eyebrow>HOW IT&apos;S BUILT</Eyebrow>
+        <h2 className="mt-4 max-w-[22ch] text-balance text-[32px] font-medium leading-10 tracking-[-0.02em]">The platform behind the agents.</h2>
+        <p className="mt-4 max-w-[40em] text-[16px] text-[var(--op-muted)]">
+          Channels (email, chat, voice, a WhatsApp-style inbox) hit one runtime. Tools talk to a simulated CRM. Guardrails run before a booking. A judge and a harness sit on every segment. Observability is a shareable trace, a swarm JSON export, and the last eval report.
+        </p>
+        <ol className="mt-8 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+          {[
+            ["01", "Channels", "Email, chat, in-browser voice, WhatsApp-style."],
+            ["02", "Agent runtime", "The same dispatcher definition on every channel."],
+            ["03", "Tools", "Lookup, area, slots, book, escalate, invoice, FAQ."],
+            ["04", "Guardrails", "Gas, injection, catchment, hours, no invented prices."],
+            ["05", "Eval / sim loop", "52-scenario pack, 208-conversation swarm, v1 vs v2 gate."],
+            ["06", "Observability", "Shareable traces, JSON exports, segment judges."],
+          ].map(([n, title, body]) => (
+            <li key={n} className="rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-5">
+              <div className="font-mono text-[12px] text-[var(--op-mint)]">{n}</div>
+              <h3 className="mt-2 text-[18px] font-medium">{title}</h3>
+              <p className="mt-2 text-[13px] text-[var(--op-muted)]">{body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-4 text-[13px]">
+          <Link href="/app/control" className="text-[var(--op-mint)]">Open the control plane →</Link>
+          <a href="/api/export/eval" className="text-[var(--op-mint)]">Download the last eval JSON</a>
+          <a href="/api/export/swarm" className="text-[var(--op-mint)]">Download the swarm JSON</a>
+        </div>
+      </div>
       </Reveal>
 
       {compare && (

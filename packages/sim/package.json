@@ -7,14 +7,16 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./voice-public": "./src/voicePublic.ts"
+    "./voice-public": "./src/voicePublic.ts",
+    "./journey": "./src/journey.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx src/scripts/seed.ts",
     "eval": "tsx src/scripts/eval.ts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "swarm": "tsx src/scripts/swarm.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.11",

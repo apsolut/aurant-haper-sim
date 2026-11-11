@@ -31,3 +31,6 @@ export * from "./compare.js";
 
 export * from "./attack.js";
 export * from "./voice.js";
+export * from "./swarm.js";
+export * from "./journey.js";
+export * from "./control.js";

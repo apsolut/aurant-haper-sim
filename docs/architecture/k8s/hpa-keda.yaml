@@ -1,0 +1,36 @@
+# Reference only — not applied in the hosted demo.
+# KEDA scales the worker deploy on queue depth, in seconds, not on a 5-minute CPU average.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: aurant-haper-worker
+spec:
+  scaleTargetRef:
+    name: aurant-haper-worker
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  cooldownPeriod: 120
+  triggers:
+    - type: redis
+      metadata:
+        addressFromEnv: QUEUE_URL
+        listName: swarm-jobs
+        listLength: "8"
+---
+# Fallback if KEDA is not installed: a standard HPA. This is slower to react.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aurant-haper-worker-cpu
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: aurant-haper-worker
+  minReplicas: 1
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }

@@ -32,10 +32,17 @@ export default function Page() {
             </Link>
           </section>
         ))}
+        <section id="architecture">
+          <h2 className="text-[32px] font-medium leading-10">How it is built, and what scales</h2>
+          <p className="mt-3 text-[20px] leading-7 text-[var(--op-muted)]">
+            Channels enter one runtime. Tools hit a simulated CRM. Guardrails sit in front of bookings. Each segment has a model, a judge rubric and a harness. The live demo scales workers with Fly Machines and measures cold start in seconds. Kubernetes manifests and KEDA-on-queue-depth values live in the repo as a reference for an enterprise port — they are not running here.
+          </p>
+          <Link href="/app/control" className="mt-3 inline-block text-[var(--op-mint)]">Open the control plane →</Link>
+        </section>
         <section id="later">
-          <h2 className="text-[32px] font-medium leading-10">What comes later</h2>
+          <h2 className="text-[32px] font-medium leading-10">What is not in this release</h2>
           <p className="mt-3 text-[20px] text-[var(--op-muted)]">
-            The phone line (VoiceGuard) is not in this release and stays listed as not in v1. Website support and the back-office inbox are live in this simulator.
+            A real PSTN number (VoiceGuard) is not connected. The in-browser dispatcher call is live. Website support and the back-office inbox are live. Kubernetes is documented, not hosted.
           </p>
         </section>
       </div>
