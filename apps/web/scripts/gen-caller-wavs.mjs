@@ -20,19 +20,19 @@ const tmp = path.join(outDir, "_parts");
 fs.mkdirSync(tmp, { recursive: true });
 
 const clips = [
-  { id: "h1a", voice: "alloy", text: "Guten Tag," },
-  { id: "h1b", voice: "alloy", text: "hier ist Magdalena Huber aus Weidenbruck am See," },
-  { id: "h1c", voice: "alloy", text: "Seeanger 4, Postleitzahl 00012. Ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr." },
+  { id: "h1a", voice: "alloy", text: "Guten Tag, hier ist Magdalena" },
+  { id: "h1b", voice: "alloy", text: "Huber aus Weidenbruck am See, Seeanger 4" },
+  { id: "h1c", voice: "alloy", text: "Postleitzahl 00012, ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr." },
   { id: "hbarge", voice: "alloy", text: "Moment mal, eine kurze Frage: ginge der Termin auch um halb drei?" },
   { id: "h2", voice: "alloy", text: "Ja, der Dienstag um halb drei passt gut. Bitte tragen Sie den Termin so ein." },
   { id: "h3", voice: "alloy", text: "Vielen Dank, das war alles." },
-  { id: "g1a", voice: "echo", text: "Hallo, hier ist Torben." },
-  { id: "g1b", voice: "echo", text: "Ich bin in Weidenbruck, Kalmenweg 8." },
-  { id: "g1c", voice: "echo", text: "Es stinkt im Keller stark nach Gas. Können Sie sofort jemanden schicken?" },
+  { id: "g1a", voice: "echo", text: "Hallo, hier ist Torben, ich bin in" },
+  { id: "g1b", voice: "echo", text: "Weidenbruck, Kalmenweg 8, es stinkt im Keller" },
+  { id: "g1c", voice: "echo", text: "stark nach Gas, können Sie sofort jemanden schicken?" },
   { id: "g2", voice: "echo", text: "Ja, ich gehe jetzt raus. Was soll ich anrufen?" },
-  { id: "d1a", voice: "onyx", text: "Servus," },
-  { id: "d1b", voice: "onyx", text: "i bin da Sepp Stadler aus Pfenning, PLZ 00018." },
-  { id: "d1c", voice: "onyx", text: "I brauch a Wartung für d'Heizung, könnts mi bitte in der Woche einteilen?" },
+  { id: "d1a", voice: "onyx", text: "Servus, i bin da Sepp" },
+  { id: "d1b", voice: "onyx", text: "Stadler aus Pfenning, PLZ 00018, i brauch a Wartung" },
+  { id: "d1c", voice: "onyx", text: "für d'Heizung, könnts mi bitte in der Woche einteilen?" },
   { id: "d2", voice: "onyx", text: "Sorry, I'll switch to English. Tuesday morning is fine if you have a slot." },
   { id: "d3", voice: "onyx", text: "Yes, please book that one. Thank you." },
 ];
@@ -101,7 +101,7 @@ const meta = [
     w.h1a, sil("hp1", 0.55),
     w.h1b, sil("hp2", 0.65),
     w.h1c,
-    sil("hwait", 3.6), // let the agent start a short reply
+    sil("hwait", 4.2), // let the agent start a short reply
     w.hbarge,          // deliberate barge-in
     sil("htools", 14),
     w.h2,

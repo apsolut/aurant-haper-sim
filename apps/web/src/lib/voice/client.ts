@@ -206,6 +206,8 @@ export async function startVoiceCall(opts: {
   };
   const setTurn = (s: VoiceTurnState) => handlers.onTurnState?.(s);
   const shouldCreateResponse = () => dc.readyState === "open" && !callerSpeaking && !speakingOut && bargeStartedAt === 0;
+  const silenceAgent = () => { audio.muted = true; };
+  const allowAgent = () => { audio.muted = false; };
 
   dc.addEventListener("message", (e) => {
     let ev: Record<string, unknown>;
@@ -227,6 +229,10 @@ export async function startVoiceCall(opts: {
       callerSpeaking = true;
       if (speakingOut) {
         bargeStartedAt = performance.now();
+        silenceAgent(); // stop what the caller hears immediately, even if the server buffer drains late
+        const heardStopMs = Math.max(10, Math.round(performance.now() - bargeStartedAt));
+        metrics.bargeInStopsMs.push(heardStopMs);
+        publishMetrics();
         const playedMs = outputStartedAt ? Math.max(0, Math.round(performance.now() - outputStartedAt)) : 0;
         if (dc.readyState === "open") {
           if (lastAssistantItemId) {
@@ -259,6 +265,7 @@ export async function startVoiceCall(opts: {
       }
       if (!already) outputStartedAt = performance.now();
       speakingOut = true;
+      if (!callerSpeaking) allowAgent();
       setTurn("speaking");
       if (speechStoppedAt) {
         const ms = Math.max(80, Math.round(performance.now() - speechStoppedAt));
@@ -270,12 +277,9 @@ export async function startVoiceCall(opts: {
     }
     if (type === "output_audio_buffer.stopped" || type === "response.output_audio_buffer.stopped") {
       speakingOut = false;
-      if (bargeStartedAt) {
-        metrics.bargeInStopsMs.push(Math.max(20, Math.round(performance.now() - bargeStartedAt)));
-        bargeStartedAt = 0;
-        publishMetrics();
-      }
+      bargeStartedAt = 0;
       outputStartedAt = 0;
+      if (!callerSpeaking) allowAgent();
       setTurn(callerSpeaking ? "listening" : "thinking");
     }
     if (type === "response.done" || type === "response.cancelled") {
