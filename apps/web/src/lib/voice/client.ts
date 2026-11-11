@@ -2,9 +2,18 @@
  * Lazy-loaded WebRTC client for the dispatcher call.
  * The landing page must not import this module.
  */
+export type VoiceTurnState = "listening" | "thinking" | "speaking";
+
 export type VoiceClientHandlers = {
   onStatus: (s: string) => void;
   onError: (s: string) => void;
+  onTurnState?: (s: VoiceTurnState) => void;
+};
+
+export type VoiceTurnMetrics = {
+  overlapCount: number;
+  bargeInStopsMs: number[];
+  latencySamples: number[];
 };
 
 type SessionOk = {
@@ -32,12 +41,15 @@ function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement)
   if (!w.__AHS_CAPTURE) return { stop: async () => null };
   const ctx = new AudioContext();
   const dest = ctx.createMediaStreamDestination();
+  // Clean stereo mix: caller on the left, agent on the right. Do not feed this mix back into the peer connection.
+  const merger = ctx.createChannelMerger(2);
+  merger.connect(dest);
   try {
     const localSrc = ctx.createMediaStreamSource(localStream);
     const localGain = ctx.createGain();
     localGain.gain.value = 1;
     localSrc.connect(localGain);
-    localGain.connect(dest);
+    localGain.connect(merger, 0, 0);
   } catch { /* */ }
   const hookRemote = () => {
     const remote = remoteEl.srcObject;
@@ -47,7 +59,7 @@ function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement)
       const remoteGain = ctx.createGain();
       remoteGain.gain.value = 1;
       remoteSrc.connect(remoteGain);
-      remoteGain.connect(dest);
+      remoteGain.connect(merger, 0, 1);
       return true;
     } catch {
       return false;
@@ -98,19 +110,27 @@ function postLive(body: unknown) {
   }).catch(() => {});
 }
 
-async function runTool(callId: string, name: string, args: Record<string, unknown>, call_id: string, dc: RTCDataChannel) {
+async function runTool(
+  callId: string,
+  name: string,
+  args: Record<string, unknown>,
+  call_id: string,
+  dc: RTCDataChannel,
+  shouldCreateResponse: () => boolean,
+) {
   const res = await fetch("/api/voice/tool", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ callId, name, args }),
   });
   const json = await res.json().catch(() => ({ result: { ok: false } }));
-  const payload = {
+  if (dc.readyState !== "open") return;
+  dc.send(JSON.stringify({
     type: "conversation.item.create",
     item: { type: "function_call_output", call_id, output: JSON.stringify(json.result ?? json) },
-  };
-  dc.send(JSON.stringify(payload));
-  dc.send(JSON.stringify({ type: "response.create" }));
+  }));
+  // Never start a new spoken turn while the caller is talking or just barged in.
+  if (shouldCreateResponse()) dc.send(JSON.stringify({ type: "response.create" }));
 }
 
 export async function startVoiceCall(opts: {
@@ -159,15 +179,33 @@ export async function startVoiceCall(opts: {
     };
     localStream = dest.stream;
   } else {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
   }
   for (const track of localStream.getAudioTracks()) pc.addTrack(track, localStream);
   const capture = maybeStartCapture(localStream, audio);
 
   const dc = pc.createDataChannel("oai-events");
   let speakingOut = false;
+  let callerSpeaking = false;
   let speechStoppedAt = 0;
+  let outputStartedAt = 0;
+  let bargeStartedAt = 0;
+  let lastAssistantItemId = "";
   let hangupFn: () => Promise<void> = async () => {};
+  const seenToolCalls = new Set<string>();
+  const metrics: VoiceTurnMetrics = { overlapCount: 0, bargeInStopsMs: [], latencySamples: [] };
+  const publishMetrics = () => {
+    (window as unknown as { __AHS_TURN_METRICS?: VoiceTurnMetrics }).__AHS_TURN_METRICS = { ...metrics, bargeInStopsMs: [...metrics.bargeInStopsMs], latencySamples: [...metrics.latencySamples] };
+  };
+  const setTurn = (s: VoiceTurnState) => handlers.onTurnState?.(s);
+  const shouldCreateResponse = () => dc.readyState === "open" && !callerSpeaking && !speakingOut && bargeStartedAt === 0;
 
   dc.addEventListener("message", (e) => {
     let ev: Record<string, unknown>;
@@ -177,24 +215,71 @@ export async function startVoiceCall(opts: {
       return;
     }
     const type = String(ev.type || "");
+    const item = ev.item as Record<string, unknown> | undefined;
+    if (item && (item.type === "message" || item.role === "assistant") && typeof item.id === "string") {
+      lastAssistantItemId = String(item.id);
+    }
+    if (typeof ev.item_id === "string" && type.startsWith("response.output")) {
+      lastAssistantItemId = String(ev.item_id);
+    }
+
     if (type === "input_audio_buffer.speech_started") {
+      callerSpeaking = true;
       if (speakingOut) {
+        bargeStartedAt = performance.now();
+        const playedMs = outputStartedAt ? Math.max(0, Math.round(performance.now() - outputStartedAt)) : 0;
+        if (dc.readyState === "open") {
+          if (lastAssistantItemId) {
+            dc.send(JSON.stringify({
+              type: "conversation.item.truncate",
+              item_id: lastAssistantItemId,
+              content_index: 0,
+              audio_end_ms: playedMs,
+            }));
+          }
+          dc.send(JSON.stringify({ type: "response.cancel" }));
+        }
         postLive({ callId, turn: { id: `barge-${Date.now()}`, role: "system", text: "Barge-in: the caller interrupted the agent.", at: Date.now(), bargeIn: true } });
+        setTurn("listening");
+      } else {
+        setTurn("listening");
       }
     }
     if (type === "input_audio_buffer.speech_stopped") {
+      callerSpeaking = false;
       speechStoppedAt = performance.now();
+      if (!speakingOut) setTurn("thinking");
     }
     if (type === "output_audio_buffer.started" || type === "response.output_audio.delta" || type === "response.audio.delta") {
+      const already = speakingOut;
+      if (!already && callerSpeaking && bargeStartedAt === 0) {
+        // Agent started talking while the caller was still speaking — the bad overlap.
+        metrics.overlapCount += 1;
+        publishMetrics();
+      }
+      if (!already) outputStartedAt = performance.now();
       speakingOut = true;
+      setTurn("speaking");
       if (speechStoppedAt) {
         const ms = Math.max(80, Math.round(performance.now() - speechStoppedAt));
+        metrics.latencySamples.push(ms);
+        publishMetrics();
         postLive({ callId, latencyMs: ms });
         speechStoppedAt = 0;
       }
     }
     if (type === "output_audio_buffer.stopped" || type === "response.output_audio_buffer.stopped") {
       speakingOut = false;
+      if (bargeStartedAt) {
+        metrics.bargeInStopsMs.push(Math.max(20, Math.round(performance.now() - bargeStartedAt)));
+        bargeStartedAt = 0;
+        publishMetrics();
+      }
+      outputStartedAt = 0;
+      setTurn(callerSpeaking ? "listening" : "thinking");
+    }
+    if (type === "response.done" || type === "response.cancelled") {
+      if (!speakingOut && !callerSpeaking) setTurn("listening");
     }
     if (type === "conversation.item.input_audio_transcription.completed" || type === "conversation.item.input_audio_transcription.delta") {
       const text = String(ev.transcript || ev.text || ev.delta || "").trim();
@@ -206,20 +291,26 @@ export async function startVoiceCall(opts: {
       const text = String(ev.transcript || ev.text || "").trim();
       if (text) postLive({ callId, turn: { id: `out-${Date.now()}`, role: "agent", text, at: Date.now() } });
     }
-    if (type === "response.function_call_arguments.done" || (type === "response.output_item.done" && (ev.item as { type?: string } | undefined)?.type === "function_call")) {
-      const item = (ev.item as Record<string, unknown> | undefined) || ev;
-      const name = String(item.name || ev.name || "");
-      const call_id = String(item.call_id || ev.call_id || "");
+    if (type === "response.function_call_arguments.done" || (type === "response.output_item.done" && item?.type === "function_call")) {
+      const src = item || ev;
+      const name = String(src.name || ev.name || "");
+      const call_id = String(src.call_id || ev.call_id || "");
       let args: Record<string, unknown> = {};
       try {
-        args = JSON.parse(String(item.arguments || ev.arguments || "{}")) as Record<string, unknown>;
+        args = JSON.parse(String(src.arguments || ev.arguments || "{}")) as Record<string, unknown>;
       } catch {
         args = {};
       }
-      if (name && call_id) void runTool(callId, name, args, call_id, dc);
+      if (name && call_id && !seenToolCalls.has(call_id)) {
+        seenToolCalls.add(call_id);
+        setTurn("thinking");
+        void runTool(callId, name, args, call_id, dc, shouldCreateResponse);
+      }
     }
     if (type === "error") {
       const msg = String((ev.error as { message?: string } | undefined)?.message || ev.message || "The voice session reported an error.");
+      // A failed truncate or cancel must not surface as a broken call.
+      if (/truncat|cancel/i.test(msg)) return;
       handlers.onError(msg);
     }
   });
@@ -272,6 +363,7 @@ export async function startVoiceCall(opts: {
     void synthCtx.ctx?.close();
     const mixed = await capture.stop().catch(() => null);
     (window as unknown as { __AHS_AUDIO?: string | null }).__AHS_AUDIO = mixed;
+    publishMetrics();
     await fetch("/api/voice/end", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -6,6 +6,9 @@ import {
   getRuntime,
   loadVoiceMetrics,
   realtimeSessionConfig,
+  realtimeTurnDetection,
+  realtimeTurnDetectionServerVad,
+  type RealtimeTurnDetection,
   secretHeaderMatches,
   VOICE_DAILY_MINUTES,
   VOICE_MAX_SECONDS,
@@ -53,25 +56,31 @@ export async function POST(req: Request) {
   }
 
   const callId = `vc-${Date.now().toString(36)}`;
-  const config = realtimeSessionConfig();
   const safety = `aurant-haper:${ip === "unknown" ? "anon" : ip.slice(0, 32)}`;
 
   try {
-    const res = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-        "OpenAI-Safety-Identifier": safety,
-      },
-      body: JSON.stringify({ session: config, expires_after: { anchor: "created_at", seconds: 60 } }),
-    });
-    const data = (await res.json()) as {
-      value?: string;
-      client_secret?: { value?: string; expires_at?: number };
-      expires_at?: number;
-      error?: { message?: string };
-    };
+    async function mint(turn: RealtimeTurnDetection = realtimeTurnDetection()) {
+      const res = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json",
+          "OpenAI-Safety-Identifier": safety,
+        },
+        body: JSON.stringify({ session: realtimeSessionConfig(turn), expires_after: { anchor: "created_at", seconds: 60 } }),
+      });
+      const data = (await res.json()) as {
+        value?: string;
+        client_secret?: { value?: string; expires_at?: number };
+        expires_at?: number;
+        error?: { message?: string };
+      };
+      return { res, data };
+    }
+    let { res, data } = await mint();
+    if (!res.ok) {
+      ({ res, data } = await mint(realtimeTurnDetectionServerVad()));
+    }
     if (!res.ok) {
       return NextResponse.json(
         { error: "The voice session could not be minted. A recorded replay is available.", replay: true, replays: VOICE_REPLAYS, status: res.status },

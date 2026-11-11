@@ -69,8 +69,16 @@ await page.goto(`${BASE}/app/call`, { waitUntil: "domcontentloaded" });
 await page.getByRole("heading", { name: "Call Aurant Haper" }).waitFor();
 await page.getByRole("button", { name: "Call Aurant Haper" }).click();
 
-const wavDur = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", WAV], { encoding: "utf8" }).stdout) || 50;
-const maxWait = Math.ceil(wavDur + 25) * 1000;
+const wavDurAll = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", WAV], { encoding: "utf8" }).stdout) || 50;
+let contentDur = wavDurAll;
+try {
+  const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(WAV), "manifest.json"), "utf8"));
+  const row = manifest.find((m) => m.id === SCENARIO || (m.path && m.path.endsWith(`${SCENARIO}.wav`)));
+  if (row?.contentDuration) contentDur = Number(row.contentDuration);
+} catch { /* */ }
+// Hang up after the scripted audio, well before Chromium can loop the padded file.
+const maxWait = Math.ceil(contentDur + 10) * 1000;
+console.log("content_s", contentDur.toFixed(1), "file_s", wavDurAll.toFixed(1), "hangup_after_s", (maxWait/1000).toFixed(1));
 const started = Date.now();
 let last = null;
 while (Date.now() - started < maxWait) {
@@ -85,8 +93,7 @@ while (Date.now() - started < maxWait) {
   const tools = (voice?.turns || []).filter((t) => t.tool || t.role === "tool").length;
   console.log("tick", Math.round((Date.now() - started) / 1000), "s status=", status, "turns=", voice?.turns?.length || 0, "samples=", samples, "tools=", tools, "barges=", voice?.barges || 0, "appt=", !!voice?.lastAppointmentId);
   if (status === "ended" || status === "blocked") break;
-  // hang up shortly after the wav should have finished and we have samples
-  if (Date.now() - started > (wavDur + 8) * 1000 && samples > 0) {
+  if (Date.now() - started > (contentDur + 6) * 1000) {
     const hang = page.getByRole("button", { name: "Hang up" });
     if (await hang.isVisible().catch(() => false)) await hang.click();
     await page.waitForTimeout(2000);
@@ -95,6 +102,7 @@ while (Date.now() - started < maxWait) {
 }
 
 const audioB64 = await page.evaluate(() => window.__AHS_AUDIO || null);
+const turnMetrics = await page.evaluate(() => window.__AHS_TURN_METRICS || null);
 const shot = path.join(OUT, `${SCENARIO}-final.png`);
 await page.screenshot({ path: shot, fullPage: true });
 
@@ -113,9 +121,12 @@ const summary = {
   tools: (voice.turns || []).filter((t) => t.tool).map((t) => t.tool.name),
   turns: (voice.turns || []).map((t) => ({ role: t.role, text: t.text, bargeIn: !!t.bargeIn, tool: t.tool?.name })),
   hasMixedAudio: !!audioB64,
+  overlapCount: turnMetrics?.overlapCount ?? null,
+  bargeInStopsMs: turnMetrics?.bargeInStopsMs || [],
+  clientLatencySamples: turnMetrics?.latencySamples || [],
 };
 fs.writeFileSync(path.join(OUT, `${SCENARIO}.json`), JSON.stringify(summary, null, 2));
-console.log("summary", JSON.stringify({ ...summary, turns: summary.turns.length, samples: summary.samples }, null, 0));
+console.log("summary", JSON.stringify({ ...summary, turns: summary.turns.length, samples: summary.samples, overlapCount: summary.overlapCount, bargeInStopsMs: summary.bargeInStopsMs }, null, 0));
 
 if (TOKEN && summary.samples.length) {
   const gasSafe = SCENARIO === "gas-emergency"

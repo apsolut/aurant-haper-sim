@@ -25,6 +25,7 @@ export function CallScreen() {
   const [error, setError] = useState<string | null>(null);
   const [replayId, setReplayId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [turnState, setTurnState] = useState<"listening" | "thinking" | "speaking" | null>(null);
   const hangupRef = useRef<null | (() => Promise<void>)>(null);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export function CallScreen() {
     setNotice(null);
     setReplayId(null);
     setStatus("Connecting…");
+    setTurnState("listening");
     const { startVoiceCall } = await import("@/lib/voice/client");
     try {
       const started = await startVoiceCall({
@@ -47,11 +49,13 @@ export function CallScreen() {
         handlers: {
           onStatus: setStatus,
           onError: setError,
+          onTurnState: setTurnState,
         },
       });
       if ("replay" in started && started.replay) {
         setNotice(started.reason);
         setStatus("Replay");
+        setTurnState(null);
         setReplayId(meta?.replays[0]?.id || "huber-booking");
         return;
       }
@@ -59,6 +63,7 @@ export function CallScreen() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "The call could not start.");
       setStatus("Idle");
+      setTurnState(null);
     }
   }
 
@@ -66,6 +71,7 @@ export function CallScreen() {
     if (hangupRef.current) await hangupRef.current();
     hangupRef.current = null;
     setStatus("Ended");
+    setTurnState(null);
   }
 
   const live = voice && (voice.status === "live" || voice.status === "replay" || voice.status === "connecting");
@@ -123,7 +129,15 @@ export function CallScreen() {
           Play a demo caller
         </Button>
       </div>
-      <p className="mt-2 text-[13px] text-[var(--op-muted)]">Status: {status}. {live ? `On the line ${voice?.seconds || 0}s / ${voice?.maxSeconds || 180}s.` : null}</p>
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--op-muted)]">
+        <span>Status: {status}. {live ? `On the line ${voice?.seconds || 0}s / ${voice?.maxSeconds || 180}s.` : null}</span>
+        {turnState && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--op-frame-border)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--op-mint)]">
+            <span className={`inline-block size-1.5 rounded-full ${turnState === "speaking" ? "bg-[var(--op-mint)]" : turnState === "thinking" ? "bg-[var(--op-warn)]" : "bg-[var(--op-muted)]"}`} />
+            {turnState === "speaking" ? "Speaking" : turnState === "thinking" ? "Thinking" : "Listening"}
+          </span>
+        )}
+      </p>
       {error && <p className="mt-2 text-[13px] text-[var(--op-error)]">{error}</p>}
       {notice && <p className="mt-2 text-[13px] text-[var(--op-warn)]">{notice} This is a recorded replay, not a live model call.</p>}
 
