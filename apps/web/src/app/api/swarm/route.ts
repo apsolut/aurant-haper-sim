@@ -6,14 +6,17 @@ import { allowAttack, clientIp, findRepoRoot, runSwarm } from "@aurant-haper/sim
 export const dynamic = "force-dynamic";
 
 function loadPublic() {
-  const p = path.join(findRepoRoot(), "reports", "swarm-public.json");
-  const full = path.join(findRepoRoot(), "reports", "swarm-latest.json");
-  try {
-    if (fs.existsSync(full)) return JSON.parse(fs.readFileSync(full, "utf8"));
-    return JSON.parse(fs.readFileSync(p, "utf8"));
-  } catch {
-    return null;
+  const root = findRepoRoot();
+  const candidates = [
+    path.join(root, "seed", "swarm-latest.json"),
+    path.join(root, "seed", "swarm-public.json"),
+    path.join(root, "reports", "swarm-latest.json"),
+    path.join(root, "reports", "swarm-public.json"),
+  ];
+  for (const file of candidates) {
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
   }
+  return null;
 }
 
 export async function GET() {

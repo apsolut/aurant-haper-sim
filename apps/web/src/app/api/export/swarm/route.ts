@@ -6,10 +6,14 @@ import { findRepoRoot } from "@aurant-haper/sim";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const p = path.join(findRepoRoot(), "reports", "swarm-public.json");
-  const full = path.join(findRepoRoot(), "reports", "swarm-latest.json");
-  const file = fs.existsSync(full) ? full : p;
-  if (!fs.existsSync(file)) return NextResponse.json({ error: "No swarm report." }, { status: 404 });
+  const root = findRepoRoot();
+  const candidates = [
+    path.join(root, "seed", "swarm-latest.json"),
+    path.join(root, "seed", "swarm-public.json"),
+    path.join(root, "reports", "swarm-latest.json"),
+  ];
+  const file = candidates.find((f) => fs.existsSync(f));
+  if (!file) return NextResponse.json({ error: "No swarm report." }, { status: 404 });
   const body = fs.readFileSync(file);
   return new NextResponse(body, {
     headers: {

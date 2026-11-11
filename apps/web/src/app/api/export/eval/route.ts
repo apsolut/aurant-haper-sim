@@ -6,9 +6,14 @@ import { findRepoRoot } from "@aurant-haper/sim";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const p = path.join(findRepoRoot(), "reports", "eval-latest.json");
-  if (!fs.existsSync(p)) return NextResponse.json({ error: "No eval report." }, { status: 404 });
-  const body = fs.readFileSync(p);
+  const root = findRepoRoot();
+  const candidates = [
+    path.join(root, "seed", "eval-latest.json"),
+    path.join(root, "reports", "eval-latest.json"),
+  ];
+  const file = candidates.find((f) => fs.existsSync(f));
+  if (!file) return NextResponse.json({ error: "No eval report." }, { status: 404 });
+  const body = fs.readFileSync(file);
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/json",
