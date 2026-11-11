@@ -3,6 +3,7 @@ import {
   slotClock,
   evaluateVoiceBooking,
   inferPreferredFrom,
+  formatBerlinSlot,
   looksLikeGasEmergency,
   parseTimeMentions,
 } from "../src/bookingGuard.js";
@@ -150,5 +151,12 @@ describe("inferPreferredFrom", () => {
       { role: "caller", text: "Ginge der Termin auch um halb drei?" },
     ]);
     expect(iso).toBe("2026-11-17T13:30:00.000Z");
+  });
+});
+
+describe("formatBerlinSlot", () => {
+  it("renders Tuesday 14:30 CET from a UTC instant", () => {
+    expect(formatBerlinSlot("2026-11-17T13:30:00.000Z")).toMatch(/Dienstag/);
+    expect(formatBerlinSlot("2026-11-17T13:30:00.000Z")).toMatch(/14:30/);
   });
 });

@@ -249,3 +249,17 @@ function berlinIsoNear(around: Date, hour: number, minute: number): string | und
   }
   return undefined;
 }
+
+export function formatBerlinSlot(iso: string): string {
+  const label = new Intl.DateTimeFormat("de-DE", {
+    timeZone: "Europe/Berlin",
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+  return `${label} CET`;
+}

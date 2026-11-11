@@ -166,7 +166,18 @@ async function runTool(
     item: { type: "function_call_output", call_id, output: JSON.stringify(json.result ?? json) },
   }));
   // Never start a new spoken turn while the caller is talking or just barged in.
-  if (shouldCreateResponse()) dc.send(JSON.stringify({ type: "response.create" }));
+  if (shouldCreateResponse()) {
+    if (name === "proposeSlot") {
+      dc.send(JSON.stringify({
+        type: "response.create",
+        response: {
+          instructions: "Wenn ein Slot mit label vorliegt, lies genau dieses label vor (Europe/Berlin, kein UTC) und frage nur: passt das? Ein kurzer Satz.",
+        },
+      }));
+    } else {
+      dc.send(JSON.stringify({ type: "response.create" }));
+    }
+  }
 }
 
 export async function startVoiceCall(opts: {
@@ -264,6 +275,8 @@ export async function startVoiceCall(opts: {
   };
   const setTurn = (s: VoiceTurnState) => handlers.onTurnState?.(s);
   const shouldCreateResponse = () => dc.readyState === "open" && !callerSpeaking && !speakingOut && bargeStartedAt === 0;
+  let awaitingTurn = false;
+  let respondTimer: ReturnType<typeof setTimeout> | undefined;
   const localTurns: { role: string; text: string }[] = [];
   let pendingSafety = false;
   let safetySpoken = false;
@@ -280,6 +293,17 @@ export async function startVoiceCall(opts: {
       },
     }));
   };
+  const maybeRespond = () => {
+    if (safetySpoken || pendingSafety) return;
+    if (!awaitingTurn || !shouldCreateResponse()) return;
+    if (looksLikeGasEmergency(callerTranscript)) {
+      speakSafety();
+      return;
+    }
+    awaitingTurn = false;
+    if (respondTimer) clearTimeout(respondTimer);
+    dc.send(JSON.stringify({ type: "response.create" }));
+  };
   const noteCallerText = (text: string, completed: boolean) => {
     if (!text) return;
     if (completed) {
@@ -292,6 +316,8 @@ export async function startVoiceCall(opts: {
       pendingSafety = true;
       if (dc.readyState === "open") dc.send(JSON.stringify({ type: "response.cancel" }));
       if (!callerSpeaking) speakSafety();
+    } else if (completed && !pendingSafety && !safetySpoken) {
+      maybeRespond();
     }
   };
   const silenceAgent = () => { audio.muted = true; capture.muteRemote(true); };
@@ -315,6 +341,9 @@ export async function startVoiceCall(opts: {
 
     if (type === "input_audio_buffer.speech_started") {
       callerSpeaking = true;
+      callerTranscript = "";
+      awaitingTurn = false;
+      if (respondTimer) clearTimeout(respondTimer);
       if (speakingOut) {
         bargeStartedAt = performance.now();
         silenceAgent(); // stop what the caller hears immediately, even if the server buffer drains late
@@ -342,8 +371,13 @@ export async function startVoiceCall(opts: {
     if (type === "input_audio_buffer.speech_stopped") {
       callerSpeaking = false;
       speechStoppedAt = performance.now();
+      awaitingTurn = true;
       if (pendingSafety && !safetySpoken) speakSafety();
-      else if (!speakingOut) setTurn("thinking");
+      else {
+        if (!speakingOut) setTurn("thinking");
+        if (respondTimer) clearTimeout(respondTimer);
+        respondTimer = setTimeout(maybeRespond, 280);
+      }
     }
     if (type === "output_audio_buffer.started" || type === "response.output_audio.delta" || type === "response.audio.delta") {
       const already = speakingOut;

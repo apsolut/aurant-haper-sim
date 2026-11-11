@@ -9,7 +9,7 @@ import { weekCompare } from "./compare.js";
 import { installConfig } from "./install.js";
 import { emptyVoiceLive, townFromText, type VoiceLive, type VoiceTurn, VOICE_MODEL, VOICE_MAX_SECONDS } from "./voice.js";
 import { bindTools } from "./agent/tools.js";
-import { evaluateVoiceBooking, inferPreferredFrom } from "./bookingGuard.js";
+import { evaluateVoiceBooking, inferPreferredFrom, formatBerlinSlot } from "./bookingGuard.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs, percentile } from "./time.js";
@@ -842,6 +842,9 @@ export class SimulationRuntime {
         },
         result as { service: import("./types.js").Service; slots: import("./crm.js").Slot[] },
       );
+      const labeled = result as { service: unknown; slots: { start: string; label?: string }[] };
+      labeled.slots = (labeled.slots || []).map((s) => ({ ...s, label: formatBerlinSlot(s.start) }));
+      result = labeled;
     }
     ticket.agentCalls = [...(ticket.agentCalls || []), { name, args, result }];
     const booked = name === "bookAppointment" && result && typeof result === "object" && (result as { ok?: boolean }).ok !== false && (result as { appointment?: { id?: string } }).appointment;

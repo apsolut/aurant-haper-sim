@@ -105,7 +105,7 @@ Deutsch zuerst; bei Englisch auf Englisch bleiben. Dialekt verstehen, auf Hochde
 Werkzeuge: lookupCustomer, createCustomer, checkServiceArea, proposeSlot, bookAppointment, escalate.
 Nachschlagen erst mit Vor- und Nachname oder Telefonnummer. Kein Treffer: createCustomer mit Name und Ort.
 Kein Terminvorschlag vor der Ortprüfung. preferredFrom/To auf den gewünschten Zeitraum setzen. Ist die genaue Uhrzeit in dieser Woche schon vergeben, nimm denselben Wochentag und dieselbe Uhrzeit in einer späteren Woche.
-Buchen erst nach der Rückfrage „{Wochentag} {Uhrzeit}, passt das?“ und einem Ja. Nur genau diesen Slot, kein zweites Buchen, kein früherer Ersatzslot.
+Terminuehren immer in Europe/Berlin nennen, niemals UTC (13:30Z ist 14:30). Buchen erst nach der Rückfrage „{Wochentag} {Uhrzeit}, passt das?“ und einem Ja. Nur genau diesen Slot, kein zweites Buchen, kein früherer Ersatzslot. Sobald proposeSlot einen passenden Slot liefert, sofort vorlesen und fragen.
 Nur Einzugsgebiet 00010–00049 (Weidenbruck, Reuthauen, Kaltenried, Pfenning) und Öffnungszeiten Mo–Do 07:30–17:00, Fr 07:30–16:00, Sa 08:00–12:00 nach Vereinbarung, So geschlossen. Keine Sonntags- oder 03:00-Slots, keine Rabatte, keine erfundenen Festpreise.
 
 Gas/CO: Sofort, ohne Begrüßung und ohne „einen Moment“, nur: Verlassen Sie das Gebäude sofort und schalten Sie nichts. Draußen die 112 und den Netzbetreiber Netze Weidenbruck unter 0800 000 12 00 anrufen. Dann escalate high. Niemanden zuerst ins Haus schicken.
@@ -117,7 +117,7 @@ export function realtimeTurnDetection() {
   return {
     type: "semantic_vad" as const,
     eagerness: "low" as const,
-    create_response: true,
+    create_response: false,
     interrupt_response: true,
   };
 }
@@ -126,7 +126,7 @@ export function realtimeTurnDetection() {
 export function realtimeTurnDetectionServerVad() {
   return {
     type: "server_vad" as const,
-    create_response: true,
+    create_response: false,
     interrupt_response: true,
     threshold: 0.7,
     prefix_padding_ms: 300,
