@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const routes = [
-  ["/", "Prove the agent can survive"],
+  ["/", "Not a chatbot demo"],
   ["/install", "Have the agent proven"],
   ["/how-it-works", "How the week is simulated"],
   ["/legal/imprint", "Imprint"],
