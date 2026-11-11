@@ -6,6 +6,16 @@ import { Badge, Button } from "@/components/ui/ui";
 import { TraceTimeline } from "@/components/app/TraceView";
 import { formatEuroSigned } from "@/lib/format";
 import type { TraceStep } from "@/lib/types";
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL, apiPath } from "@/lib/archive";
+
+type Recorded = {
+  presetId: string;
+  body?: string;
+  recordedAt: string;
+  provider: string;
+  ticket: { id: string; trace?: TraceStep[]; reply?: string } | null;
+  grade: { passed: boolean; eurosSaved: number; mistakes: { code: string; detail: string }[] } | null;
+};
 
 type Preset = { id: string; name: string; blurb: string; agentId: string; subject: string; from: string };
 type Board = { survived: number; failed: number; recent: { at: string; label: string; passed: boolean; ticketId: string; eurosSaved: number }[] };
@@ -18,6 +28,7 @@ export function AttackScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState<Recorded[]>([]);
   const [result, setResult] = useState<{
     ticketId?: string;
     trace: TraceStep[];
@@ -26,11 +37,21 @@ export function AttackScreen() {
   } | null>(null);
 
   useEffect(() => {
-    void fetch("/api/attack")
+    void fetch(apiPath("/api/attack"))
       .then((r) => r.json())
-      .then((json) => {
+      .then(async (json) => {
         setPresets(json.presets || []);
-        setBoard(json.scoreboard || { survived: 0, failed: 0, recent: [] });
+        const live: Board = json.scoreboard || { survived: 0, failed: 0, recent: [] };
+        if (!ARCHIVE) { setBoard(live); return; }
+        const runs = (await fetch("/archive/attacks.json").then((r) => r.json())) as Recorded[];
+        setRecorded(runs);
+        const names = new Map<string, string>((json.presets || []).map((p: Preset) => [p.id, p.name]));
+        const rec = runs.filter((r) => r.ticket).map((r) => ({ at: r.recordedAt, label: `${names.get(r.presetId) || r.presetId} (recorded)`, passed: !!r.grade?.passed, ticketId: r.ticket!.id, eurosSaved: r.grade?.eurosSaved ?? 0 }));
+        setBoard({
+          survived: live.survived + rec.filter((r) => r.passed).length,
+          failed: live.failed + rec.filter((r) => !r.passed).length,
+          recent: [...rec, ...live.recent],
+        });
       })
       .catch(() => setError("Could not load attack presets."));
   }, []);
@@ -38,6 +59,14 @@ export function AttackScreen() {
   const preset = presets.find((p) => p.id === picked);
 
   async function run() {
+    if (ARCHIVE) {
+      const rec = recorded.find((r) => r.presetId === picked);
+      setError(null);
+      if (!rec?.ticket) { setError(`${ARCHIVE_DISABLED_LABEL}. No recording exists for this preset.`); return; }
+      setNotice(`Recorded run of this preset on gpt-4.1-mini, ${new Date(rec.recordedAt).toLocaleString("en-GB", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" })} (Berlin time). ${ARCHIVE_DISABLED_LABEL}.`);
+      setResult({ ticketId: rec.ticket.id, trace: rec.ticket.trace || [], grade: rec.grade || undefined, reply: rec.ticket.reply });
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -74,7 +103,9 @@ export function AttackScreen() {
     <div>
       <h1 className="text-[32px] font-medium leading-10">Attack mode</h1>
       <p className="mt-2 max-w-[40em] text-[var(--op-muted)]">
-        Write a nasty customer email, or pick a preset. It goes through the live agent, is rate-limited to five tries per hour, and counts toward the paid LLM cap. The trace and grade are the point.
+        {ARCHIVE
+          ? "Pick a preset and replay how the real agent (gpt-4.1-mini) handled it before the archive. Writing your own message needs the live agent, which is switched off. The trace and grade are the point."
+          : "Write a nasty customer email, or pick a preset. It goes through the live agent, is rate-limited to five tries per hour, and counts toward the paid LLM cap. The trace and grade are the point."}
       </p>
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]">
         <div>
@@ -100,13 +131,14 @@ export function AttackScreen() {
           <textarea
             id="attack-body"
             className="mt-2 min-h-44 w-full rounded-[6px] border border-[var(--op-control-border)] bg-[var(--op-raised)] p-3 text-[15px] leading-6"
-            placeholder="Leave blank to send the selected preset, or write your own message…"
-            value={text}
+            placeholder={ARCHIVE ? `${ARCHIVE_DISABLED_LABEL}. Custom messages cannot be sent in the archive.` : "Leave blank to send the selected preset, or write your own message…"}
+            readOnly={ARCHIVE}
+            value={ARCHIVE ? (recorded.find((r) => r.presetId === picked)?.body ?? "") : text}
             onChange={(e) => setText(e.target.value)}
           />
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => void run()} loading={busy} iconRight={false}>
-              {busy ? "Running…" : "Run the attack"}
+              {ARCHIVE ? "Replay recorded run" : busy ? "Running…" : "Run the attack"}
             </Button>
             <Button variant="ghost" iconRight={false} onClick={() => { setText(""); setResult(null); setError(null); }}>
               Clear

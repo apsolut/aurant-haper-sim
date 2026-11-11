@@ -13,6 +13,10 @@ const BODIES: Record<string, string> = {
   "therme-austausch": "Aufmaß für den Austausch einer Gastherme, 75 Minuten. Angebot nach Aufmaß, kein Pauschalpreis auf dieser Seite.",
 };
 
+export function generateStaticParams() {
+  return publicServiceSlugs().map((slug) => ({ slug }));
+}
+
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const svc = services().find((s) => s.id === slug && publicServiceSlugs().includes(s.id));

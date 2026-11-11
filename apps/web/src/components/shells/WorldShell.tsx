@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL } from "@/lib/archive";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -129,6 +130,11 @@ function ChatWidget({
     const body = text.trim();
     setMessages((m) => [...m, { role: "customer", body }]);
     setText("");
+    if (ARCHIVE) {
+      setOffline(true);
+      setMessages((m) => [...m, { role: "system", body: `${ARCHIVE_DISABLED_LABEL}. Im Archiv antwortet der Chat-Agent nicht mehr live.` }]);
+      return;
+    }
     const res = await fetch("/api/world/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

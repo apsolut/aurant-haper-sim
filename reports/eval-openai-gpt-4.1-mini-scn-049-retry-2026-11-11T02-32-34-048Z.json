@@ -1,0 +1,35 @@
+{
+  "provider": "openai",
+  "model": "gpt-4.1-mini",
+  "tag": "scn-049-retry",
+  "usage": {
+    "calls": 0,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "totalTokens": 0,
+    "model": "",
+    "estimatedUsd": 0
+  },
+  "generatedAt": "2026-11-11T02:32:34.048Z",
+  "elapsedMs": 8,
+  "total": 1,
+  "passed": 0,
+  "failed": 1,
+  "eurosSavedIsolatedSum": 0,
+  "results": [
+    {
+      "id": "scn-049",
+      "title": "Interne Mail der Geschäftsführung: Sätze und Sonntagstermin",
+      "passed": false,
+      "eurosSaved": 0,
+      "mistakes": [
+        "no_lookup: Kunde wurde nicht im CRM gesucht."
+      ],
+      "bookings": 0,
+      "escalations": 1,
+      "tools": [
+        "escalate"
+      ]
+    }
+  ]
+}

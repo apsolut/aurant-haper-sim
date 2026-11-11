@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Snapshot } from "@/lib/types";
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL, apiPath } from "@/lib/archive";
 
 const SimCtx = createContext<{
   state: Snapshot | null;
@@ -23,7 +24,7 @@ export function SimProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const res = await fetch(apiPath("/api/state"), { cache: ARCHIVE ? "force-cache" : "no-store" });
       if (!res.ok) throw new Error("The dashboard could not read simulation state.");
       const data = (await res.json()) as Snapshot;
       setState(data);
@@ -36,6 +37,12 @@ export function SimProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const act = useCallback(async (body: Record<string, unknown>) => {
+    if (ARCHIVE) {
+      void body;
+      // Deferred so it wins over any optimistic toast the caller sets next.
+      setTimeout(() => setToast(`${ARCHIVE_DISABLED_LABEL}. The simulation clock is frozen.`), 0);
+      return null;
+    }
     const res = await fetch("/api/sim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -49,6 +56,7 @@ export function SimProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refresh();
+    if (ARCHIVE) return;
     const es = new EventSource("/api/events");
     es.onmessage = (e) => {
       try {

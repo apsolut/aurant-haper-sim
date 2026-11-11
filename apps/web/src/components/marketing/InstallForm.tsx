@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE } from "@/lib/archive";
 import { useState } from "react";
 import Link from "next/link";
 import { Button, Eyebrow } from "@/components/ui/ui";
@@ -29,6 +30,11 @@ export function InstallForm({ install }: InstallProps) {
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter an email Alek can answer.";
     setErrors(next);
     if (Object.keys(next).length) return;
+    if (ARCHIVE) {
+      setDone(true);
+      setFallback(true);
+      return;
+    }
     const res = await fetch("/api/install", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -91,7 +97,7 @@ export function InstallForm({ install }: InstallProps) {
         <div className="mt-8 flex flex-col gap-3">
           <Button href={install.contactHref} dataCta="primary">{install.contactLabel}</Button>
           <div className="flex flex-col gap-2 text-[var(--op-mint)]">
-            <Link href="/app">Open live dashboard</Link>
+            <Link href="/app">{ARCHIVE ? "Open archived dashboard" : "Open live dashboard"}</Link>
             <Link href="/how-it-works">Read how the grader works</Link>
           </div>
         </div>

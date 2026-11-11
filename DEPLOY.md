@@ -86,3 +86,33 @@ Connect the GitHub repo. Root directory: repository root. Build command: `npm ru
 ARCHITECTURE.md prefers an EU region (Hetzner Falkenstein / Nürnberg, or IONOS DE). The live demo is on Fly.io Frankfurt (`fra`). Do not force a US-only LLM.
 
 Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.
+
+## Static archive on Vercel (Nov 2026)
+
+Active development stopped on 11 Nov 2026. The archive is a fully static export: no server, no database, no SSE, no OpenAI and no Fly Machines calls. One flag switches it on: `NEXT_PUBLIC_ARCHIVE=1`.
+
+```bash
+npm ci
+npm run build:archive          # -> apps/web/out  (secret scan runs at the end)
+npx serve apps/web/out -l 4310 # local preview
+BASE=http://localhost:4310 node apps/web/scripts/archive-smoke.mjs --screens screenshots/archive
+```
+
+What the build does (`apps/web/scripts/build-archive.mjs`):
+
+- Copies `apps/web/archive-data/` into `public/archive/` as frozen JSON. `archive-data/api/*.json` are the public GET responses captured from the live Fly app (`scripts/archive-capture.mjs`); `archive-data/attacks.json` holds one real gpt-4.1-mini run per attack preset (`packages/sim/src/scripts/archive-attacks.ts`). The attack tickets are merged into the frozen state so their traces are shareable pages.
+- Moves `src/app/api` and `src/instrumentation.ts` aside for the build and restores them afterwards, then runs `next build` with `output: "export"`.
+- Strips API keys from the build environment and fails if the output matches `sk-…`, `FlyV1` or `fm2_…`.
+
+In archive mode the live call page shows the three recorded calls, `wow-call.mp4` and the dated latency numbers; attack mode replays the recorded runs; "break something" replays the recorded alert-and-rollback timeline in the browser; the scale spike, live release check, simulation clock and settings saves are disabled with the label "Archived demo: live AI disabled". Every page carries the archive banner and the fictional-company footer.
+
+Vercel project settings (`vercel.json` at the repo root carries the same values):
+
+| Setting | Value |
+| --- | --- |
+| Root directory | repository root (`.`) |
+| Framework preset | Other |
+| Install command | `npm ci` |
+| Build command | `npm run build:archive` |
+| Output directory | `apps/web/out` |
+| Env | `NEXT_PUBLIC_ARCHIVE=1` (no secrets needed) |

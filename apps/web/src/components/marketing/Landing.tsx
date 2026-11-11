@@ -7,13 +7,14 @@ import { CountUp, Reveal } from "@/lib/motion";
 import { DashboardPreview } from "./DashboardPreview";
 import { BeforeAfter } from "@/components/app/BeforeAfter";
 import type { Snapshot } from "@/lib/types";
+import { ARCHIVE, apiPath } from "@/lib/archive";
 
 export function Landing() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [compare, setCompare] = useState<Snapshot["beforeAfter"]>();
 
   useEffect(() => {
-    fetch("/api/preview", { cache: "no-store" })
+    fetch(apiPath("/api/preview"))
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Snapshot | null) => { if (data?.beforeAfter) setCompare(data.beforeAfter); })
       .catch(() => {});
@@ -41,21 +42,23 @@ export function Landing() {
         </div>
         <div>
           <p className="ah-enter max-w-[36em] text-pretty text-[18px] leading-7 tracking-[-0.03em] text-[var(--op-muted)] md:text-[20px]" style={{ animationDelay: "120ms" }}>
-            A fictional Heizungsbauer in Weidenbruck am See. Call the dispatcher live in the browser, run a 208-conversation release gate, and inspect the control plane — models, judges, scale in seconds, and auto-remediation. Every customer, ticket and euro is simulated.
+            {ARCHIVE
+              ? "A fictional Heizungsbauer in Weidenbruck am See. This archive keeps the recorded dispatcher calls, the 208-conversation release gate, and the control plane — models, judges, measured scale-out and auto-remediation. Every customer, ticket and euro is simulated."
+              : "A fictional Heizungsbauer in Weidenbruck am See. Call the dispatcher live in the browser, run a 208-conversation release gate, and inspect the control plane — models, judges, scale in seconds, and auto-remediation. Every customer, ticket and euro is simulated."}
           </p>
           <div className="ah-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
             <Button href="/app/call" dataCta="primary">
-              Call Aurant Haper
+              {ARCHIVE ? "Play recorded call" : "Call Aurant Haper"}
             </Button>
             <Button variant="secondary" href="/app/release" iconRight={false} dataCta="secondary">
-              Run the release gate
+              {ARCHIVE ? "See the release gate" : "Run the release gate"}
             </Button>
           </div>
           <div className="ah-enter mt-3 flex flex-wrap items-center gap-4" style={{ animationDelay: "220ms" }}>
             <Button variant="ghost" iconRight={false} onClick={() => setDemoOpen(true)}>
               Watch the 3-minute demo
             </Button>
-            <Link href="/app" className="text-[16px] text-[var(--op-mint)]">Open live dashboard</Link>
+            <Link href="/app" className="text-[16px] text-[var(--op-mint)]">{ARCHIVE ? "Open archived dashboard" : "Open live dashboard"}</Link>
           </div>
         </div>
       </section>
@@ -189,8 +192,8 @@ export function Landing() {
         </ol>
         <div className="mt-6 flex flex-wrap gap-4 text-[13px]">
           <Link href="/app/control" className="text-[var(--op-mint)]">Open the control plane →</Link>
-          <a href="/api/export/eval" className="text-[var(--op-mint)]">Download the last eval JSON</a>
-          <a href="/api/export/swarm" className="text-[var(--op-mint)]">Download the swarm JSON</a>
+          <a href={apiPath("/api/export/eval")} download="aurant-haper-eval.json" className="text-[var(--op-mint)]">Download the last eval JSON</a>
+          <a href={apiPath("/api/export/swarm")} download="aurant-haper-swarm.json" className="text-[var(--op-mint)]">Download the swarm JSON</a>
         </div>
       </div>
       </Reveal>
@@ -199,6 +202,29 @@ export function Landing() {
         <Reveal as="section" className="px-6 py-16 md:py-20 xl:px-[120px]">
           <BeforeAfter data={compare} variant="landing" />
         </Reveal>
+      )}
+
+      {ARCHIVE && (
+        <section id="recordings" className="px-6 py-16 md:py-20 xl:px-[120px]">
+          <h2 className="text-balance text-[32px] font-medium">Recordings from the live run</h2>
+          <p className="mt-2 max-w-[44em] text-[16px] text-[var(--op-muted)]">The live agents are switched off in this archive. These screen recordings were made on the live deployment in November 2026.</p>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {[
+              ["/media/wow-call.mp4", "Live phone call", "A real in-browser call: booking, barge-in, calendar and map moving."],
+              ["/demo-llm.mp4", "3-minute demo, real model", "The lead qualifier on gpt-4.1-mini across the scripted week."],
+              ["/media/next-level.mp4", "Attack mode and traces", "Visitor attacks, the step-by-step trace, switching between agents."],
+              ["/media/micro-animations.mp4", "Interface motion", "The micro-animations on the landing page and dashboard."],
+            ].map(([src, title, body]) => (
+              <figure key={src} className="overflow-hidden rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)]">
+                <video className="aspect-video w-full bg-black" src={`${src}#t=0.5`} controls playsInline preload="metadata" />
+                <figcaption className="p-4">
+                  <div className="text-[16px] font-medium">{title}</div>
+                  <div className="mt-1 text-[13px] text-[var(--op-muted)]">{body}</div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
       )}
 
       <Reveal as="section" className="mx-auto max-w-[768px] px-6 py-20 md:py-24">

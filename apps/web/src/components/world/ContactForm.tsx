@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE } from "@/lib/archive";
 import { useState } from "react";
 
 export function ContactForm() {
@@ -18,6 +19,11 @@ export function ContactForm() {
     };
     if (!payload.name || !payload.email || !payload.city || !payload.message) {
       setErr("Bitte Name, E-Mail, Ort und Nachricht ausfüllen.");
+      return;
+    }
+    if (ARCHIVE) {
+      setErr("");
+      setOk(true);
       return;
     }
     const res = await fetch("/api/world/contact", {

@@ -6,6 +6,7 @@ import { Badge, SegmentedEdge } from "@/components/ui/ui";
 import { berlinHm, formatEuro } from "@/lib/format";
 import { CountUp, useFreshIds } from "@/lib/motion";
 import type { Snapshot } from "@/lib/types";
+import { ARCHIVE, apiPath } from "@/lib/archive";
 
 /**
  * Glanceable product shot of the live console — KPIs and the last few feed
@@ -21,7 +22,7 @@ export function DashboardPreview() {
     const apply = (snap: Snapshot) => {
       if (!cancelled) setState(snap);
     };
-    fetch("/api/preview", { cache: "no-store" })
+    fetch(apiPath("/api/preview"))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data) apply(data as Snapshot);
@@ -59,7 +60,7 @@ export function DashboardPreview() {
             <span className="size-[9px] rounded-full bg-[#28c840]" />
           </div>
           <div className="min-w-0 flex-1 truncate rounded-[4px] bg-[var(--op-raised)] px-3 py-1 font-mono text-[11px] text-[var(--op-muted)]">
-            aurant-haper-sim.fly.dev/app
+            {ARCHIVE ? "archived snapshot · /app" : "aurant-haper-sim.fly.dev/app"}
           </div>
           <span className="hidden shrink-0 items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--op-mint)] sm:inline-flex">
             <span
@@ -88,7 +89,7 @@ export function DashboardPreview() {
             <div className="flex items-center justify-between px-3 py-2">
               <h2 className="text-[13px] font-semibold">Live feed</h2>
               <span className="font-mono text-[11px] text-[var(--op-mint)]">
-                Open live dashboard <span aria-hidden>→</span>
+                {ARCHIVE ? "Open archived dashboard" : "Open live dashboard"} <span aria-hidden>→</span>
               </span>
             </div>
             <ul className="border-t border-[var(--op-frame-border)]">

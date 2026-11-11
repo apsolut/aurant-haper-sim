@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE } from "@/lib/archive";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,14 +9,16 @@ import { BrandMark, Button, FooterLegal } from "@/components/ui/ui";
 
 const FOOTER = "Fiktives Unternehmen. Alle Daten simuliert. Ähnlichkeiten mit realen Firmen sind zufällig.";
 
+const DASH_LABEL = ARCHIVE ? "Open archived dashboard" : "Open live dashboard";
+
 const cols = [
   { heading: "PRODUCT", links: [
     { href: "/how-it-works", label: "How it works" },
-    { href: "/app", label: "Open live dashboard" },
+    { href: "/app", label: DASH_LABEL },
     { href: "/app/metrics", label: "Metrics formula" },
   ]},
   { heading: "DEMO", links: [
-    { href: "/app", label: "Open live dashboard" },
+    { href: "/app", label: DASH_LABEL },
     { href: "/app/scenarios", label: "Scenarios" },
     { href: "/world", label: "Company site" },
   ]},
@@ -63,7 +66,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
           <Button href="/app" className="ml-3" dataCta="primary">
-            Open live dashboard
+            {DASH_LABEL}
           </Button>
         </nav>
         <button className="inline-flex size-11 items-center justify-center lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
@@ -83,7 +86,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
                 {n.label}
               </Link>
             ))}
-            <Button href="/app" dataCta="primary">Open live dashboard</Button>
+            <Button href="/app" dataCta="primary">{DASH_LABEL}</Button>
           </div>
         </div>
       )}

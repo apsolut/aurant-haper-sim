@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL } from "@/lib/archive";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -545,6 +546,7 @@ export function SimulationScreen() {
     <div className="max-w-2xl">
       <h1 className="text-[32px] font-medium">Simulation controls</h1>
       <p className="text-[var(--op-muted)]">The same controls as the top bar, with seed and speed documented for a recording.</p>
+      {ARCHIVE && <p className="mt-3 rounded-[3px] border border-[var(--op-control-border)] p-3 text-[13px] text-[var(--op-warn)]">{ARCHIVE_DISABLED_LABEL}. The clock is frozen at the moment the live run was archived; the controls below are inert.</p>}
       <div className="mt-6 font-mono text-[16px]">{state.clockReadout} {state.clockZone}</div>
       <Button className="mt-3" variant="secondary" iconRight={false} onClick={() => void act({ action: "jump" })} title="Advances to the next scripted or injected message.">Jump to next event</Button>
       <p className="mt-2">{state.playing ? "Playing" : "Paused"}</p>
@@ -748,6 +750,7 @@ export function SettingsCompany() {
           ? { plz: m[1], city: m[2], landkreis: "", inArea: !out }
           : { plz: "", city: clean, landkreis: "", inArea: !out };
       });
+    if (ARCHIVE) { setToast(ARCHIVE_DISABLED_LABEL); return; }
     await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -856,6 +859,7 @@ export function SettingsLlm() {
   const [testMsg, setTestMsg] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   useEffect(() => {
+    if (ARCHIVE) { setKeys({ openaiConfigured: true, anthropicConfigured: false, openaiModel: "gpt-4.1-mini", note: ARCHIVE_DISABLED_LABEL }); return; }
     void fetch("/api/settings/llm").then((r) => r.json()).then(setKeys).catch(() => setKeys({}));
   }, []);
   if (!state) return null;
@@ -883,6 +887,7 @@ export function SettingsLlm() {
             iconRight={false}
             disabled={testing}
             onClick={async () => {
+              if (ARCHIVE) { setTestMsg(`${ARCHIVE_DISABLED_LABEL}. The archived run used ${keys?.openaiModel || "gpt-4.1-mini"}.`); return; }
               setTesting(true);
               setTestMsg(null);
               const res = await fetch("/api/settings/llm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) });
@@ -895,7 +900,7 @@ export function SettingsLlm() {
         </>
       )}
       <label className="block"><input type="checkbox" disabled={provider === "stub"} defaultChecked={state.providerId !== "stub"} /> Use the LLM for new tickets</label>
-      <Button iconRight={false} onClick={async () => { await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) }); await refresh(); setToast("Provider saved."); }}>Save provider</Button>
+      <Button iconRight={false} disabled={ARCHIVE} title={ARCHIVE ? ARCHIVE_DISABLED_LABEL : undefined} onClick={async () => { await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ providerId: provider }) }); await refresh(); setToast("Provider saved."); }}>Save provider</Button>
     </div>
   );
 }

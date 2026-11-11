@@ -6,6 +6,7 @@ import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "./globals.css";
+import { ArchiveBanner } from "@/components/ArchiveBanner";
 
 export const metadata: Metadata = {
   title: "Aurant Haper Simulator — Prove the agent can survive a Bavarian Monday",
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           } as React.CSSProperties
         }
       >
+        <ArchiveBanner />
         {children}
       </body>
     </html>

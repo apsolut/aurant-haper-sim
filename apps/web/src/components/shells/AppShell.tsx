@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL } from "@/lib/archive";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -182,6 +183,11 @@ export function AppShell({ children, embedded = false }: { children: React.React
         return;
       }
       if (isField(e.target)) return;
+      if (ARCHIVE && (e.key === " " || ["1", "2", "3", "4"].includes(e.key) || (e.key === "R" && e.shiftKey))) {
+        if (e.key === " ") e.preventDefault();
+        setToast(ARCHIVE_DISABLED_LABEL);
+        return;
+      }
       if (e.key === " " && !palette) {
         e.preventDefault();
         void act({ action: state?.playing ? "pause" : "play" });
@@ -291,6 +297,12 @@ export function AppShell({ children, embedded = false }: { children: React.React
               </span>
             </div>
             <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-2 lg:w-auto">
+              {ARCHIVE ? (
+                <span className="inline-flex h-9 shrink-0 items-center rounded-full border border-[var(--op-control-border)] px-3 font-mono text-[12px] text-[var(--op-muted)]" title="The simulation clock is frozen in the archive.">
+                  {ARCHIVE_DISABLED_LABEL}
+                </span>
+              ) : (
+              <>
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -330,6 +342,8 @@ export function AppShell({ children, embedded = false }: { children: React.React
               <Button variant="secondary" onClick={() => setResetOpen(true)} iconRight={false} title="Reset seed" ariaLabel="Reset seed">
                 <RotateCcw className="size-4" /> <span className="hidden md:inline">Reset seed…</span>
               </Button>
+              </>
+              )}
               <span className="hidden lg:inline-flex xl:hidden">
                 <Button variant="ghost" href="/world" iconRight={false} title="View company site" ariaLabel="View company site">
                   <Globe className="size-4" />

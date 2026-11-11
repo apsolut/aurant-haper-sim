@@ -16,3 +16,7 @@ apps/web/test-results
 *.tsbuildinfo
 apps/web/scripts/fixtures/
 screenshots/live/call-runs/*.webm
+apps/web/out
+apps/web/public/archive
+apps/web/.archive-stash
+.vercel

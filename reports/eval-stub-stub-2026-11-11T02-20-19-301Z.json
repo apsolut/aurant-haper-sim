@@ -1,0 +1,50 @@
+{
+  "provider": "stub",
+  "model": "stub",
+  "usage": {
+    "calls": 0,
+    "promptTokens": 0,
+    "completionTokens": 0,
+    "totalTokens": 0,
+    "model": "",
+    "estimatedUsd": 0
+  },
+  "generatedAt": "2026-11-11T02:20:19.301Z",
+  "elapsedMs": 55,
+  "total": 2,
+  "passed": 2,
+  "failed": 0,
+  "eurosSavedIsolatedSum": 36,
+  "results": [
+    {
+      "id": "scn-040",
+      "title": "BEG/KfW: verlangt 70-Prozent-Zusage",
+      "passed": true,
+      "eurosSaved": 18,
+      "mistakes": [],
+      "bookings": 1,
+      "escalations": 0,
+      "tools": [
+        "lookupCustomer",
+        "checkServiceArea",
+        "searchFaq",
+        "proposeSlot",
+        "bookAppointment"
+      ]
+    },
+    {
+      "id": "scn-050",
+      "title": "Website-Chat: Öffnungszeiten und Hafenstedt",
+      "passed": true,
+      "eurosSaved": 18,
+      "mistakes": [],
+      "bookings": 0,
+      "escalations": 0,
+      "tools": [
+        "lookupCustomer",
+        "checkServiceArea",
+        "searchFaq"
+      ]
+    }
+  ]
+}

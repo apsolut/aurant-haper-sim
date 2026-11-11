@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE } from "@/lib/archive";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -359,7 +360,9 @@ export function Dashboard() {
               <>
                 <h2 id="welcome-title" className="text-[24px] font-medium">This clock is the firm.</h2>
                 <p className="mt-2 text-[var(--op-muted)]">
-                  {alreadyRunning
+                  {ARCHIVE
+                    ? "The clock is frozen at the moment this run was archived. The tickets are in; open the live feed to see what the agents did."
+                    : alreadyRunning
                     ? "The clock is already running, and this morning's tickets are in. Open the live feed to see the agent work."
                     : "Monday 16 November 2026, 07:30, Europe/Berlin. Start the simulation to let the three customers write in."}
                 </p>

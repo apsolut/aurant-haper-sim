@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "echo \"Unit tests live in @aurant-haper/sim\"",
     "test:e2e": "playwright test",
-    "record-demo": "node scripts/record-demo.mjs"
+    "record-demo": "node scripts/record-demo.mjs",
+    "build:archive": "node scripts/build-archive.mjs"
   },
   "dependencies": {
     "@aurant-haper/sim": "*",

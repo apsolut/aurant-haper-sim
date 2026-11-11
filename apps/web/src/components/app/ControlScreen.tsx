@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL, apiPath } from "@/lib/archive";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Eyebrow } from "@/components/ui/ui";
@@ -19,7 +20,7 @@ export function ControlScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => fetch("/api/control").then((r) => r.json()).then(setState).catch(() => setError("Could not load the control plane."));
+  const load = () => fetch(apiPath("/api/control")).then((r) => r.json()).then(setState).catch(() => setError("Could not load the control plane."));
   useEffect(() => { void load(); }, []);
 
   async function post(path: string, body: unknown, label: string) {
@@ -37,6 +38,38 @@ export function ControlScreen() {
   }
 
   async function breakSomething(kind: "bad-prompt" | "slow-model" | "provider-outage") {
+    if (ARCHIVE) {
+      // Archived replay: the same incident timeline the live process wrote, re-enacted in the browser.
+      const labels = {
+        "bad-prompt": "A bad prompt version was injected on lead-booking.",
+        "slow-model": "A slow model was pinned on support-faq (artificial 3s delay).",
+        "provider-outage": "The primary provider was marked down.",
+      } as const;
+      const started = new Date();
+      const at = started.toISOString();
+      setState((prev) => prev && ({
+        ...prev,
+        activeVersion: kind === "bad-prompt" ? "v3.bad" : prev.lastGreenVersion,
+        incident: { id: `replay-${kind}`, kind, status: "open", timeline: [
+          { at, text: "SLO burn: " + labels[kind] },
+          { at, text: "Alert fired. Judge score on the affected segment dropped below 0.90." },
+        ] },
+      }));
+      window.setTimeout(() => {
+        const rec = new Date().toISOString();
+        const ttr = Math.max(1, Math.round((Date.now() - started.getTime()) / 1000));
+        setState((prev) => prev && prev.incident ? ({
+          ...prev,
+          activeVersion: prev.lastGreenVersion,
+          incident: { ...prev.incident, status: "recovered", ttrSeconds: ttr, timeline: [
+            ...prev.incident.timeline,
+            { at: rec, text: kind === "bad-prompt" ? "Automatic rollback to last green version (v2.gated)." : "Automatic failover to the segment fallback model." },
+            { at: rec, text: `Time to recover: ${ttr} s. (Archived replay of the recorded remediation flow.)` },
+          ] },
+        }) : prev);
+      }, 4500);
+      return;
+    }
     await post("/api/control", { action: "break", kind }, "break");
     window.setTimeout(() => { void post("/api/control", { action: "recover" }, "recover"); }, 4500);
   }
@@ -79,8 +112,14 @@ export function ControlScreen() {
       <h2 className="mt-10 text-[20px] font-medium">Elastic scale (Fly, live when configured)</h2>
       <p className="mt-2 max-w-[46em] text-[14px] text-[var(--op-muted)]">{state?.scale.note}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button iconRight={false} loading={busy === "spike"} onClick={() => void post("/api/control/scale", { action: "spike" }, "spike")}>Spike 3 workers</Button>
-        <Button variant="secondary" iconRight={false} loading={busy === "down"} onClick={() => void post("/api/control/scale", { action: "down" }, "down")}>Scale back to 1</Button>
+        {ARCHIVE ? (
+          <Button disabled iconRight={false} title="The measured spike below was recorded on the former Fly deployment.">{ARCHIVE_DISABLED_LABEL}</Button>
+        ) : (
+          <>
+            <Button iconRight={false} loading={busy === "spike"} onClick={() => void post("/api/control/scale", { action: "spike" }, "spike")}>Spike 3 workers</Button>
+            <Button variant="secondary" iconRight={false} loading={busy === "down"} onClick={() => void post("/api/control/scale", { action: "down" }, "down")}>Scale back to 1</Button>
+          </>
+        )}
         <Link href="/docs-architecture" className="hidden" />
         <a href="/how-it-works#architecture" className="inline-flex min-h-11 items-center text-[13px] text-[var(--op-mint)]">Kubernetes reference →</a>
       </div>
@@ -120,11 +159,11 @@ export function ControlScreen() {
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("bad-prompt")}>Break: bad prompt</Button>
-        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("slow-model")}>Break: slow model</Button>
-        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("provider-outage")}>Break: provider outage</Button>
+        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("bad-prompt")}>{ARCHIVE ? "Replay: bad prompt" : "Break: bad prompt"}</Button>
+        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("slow-model")}>{ARCHIVE ? "Replay: slow model" : "Break: slow model"}</Button>
+        <Button variant="secondary" iconRight={false} onClick={() => void breakSomething("provider-outage")}>{ARCHIVE ? "Replay: provider outage" : "Break: provider outage"}</Button>
       </div>
-      <p className="mt-2 text-[13px] text-[var(--op-muted)]">Active version: {state?.activeVersion}. Last green: {state?.lastGreenVersion}. The injected fault is real inside this process (prompt flag / delayed fallback / marked outage). Recovery is automatic after a few seconds.</p>
+      <p className="mt-2 text-[13px] text-[var(--op-muted)]">Active version: {state?.activeVersion}. Last green: {state?.lastGreenVersion}. {ARCHIVE ? `${ARCHIVE_DISABLED_LABEL}: the buttons replay the recorded alert-and-rollback timeline in your browser; no fault is injected.` : "The injected fault is real inside this process (prompt flag / delayed fallback / marked outage). Recovery is automatic after a few seconds."}</p>
       {state?.incident && (
         <ol className="mt-4 space-y-2 rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-5 text-[14px]">
           {state.incident.timeline.map((t, i) => <li key={i}><span className="font-mono text-[12px] text-[var(--op-mint)]">{t.at.slice(11, 19)}</span> {t.text}</li>)}

@@ -1,0 +1,94 @@
+{
+ "playing": false,
+ "clockReadout": "Wed 07 Apr 2027  12:37",
+ "clockZone": "CEST",
+ "kpis": {
+  "tickets": 31,
+  "bookings": 10,
+  "mistakes": 0,
+  "eurosSaved": 180,
+  "waiting": 1,
+  "weekBookings": 10,
+  "openTickets": 32,
+  "needReview": 0
+ },
+ "feed": [
+  {
+   "id": "voice-vc-mwbmqwih",
+   "at": "2027-04-07T10:37:25.500Z",
+   "channel": "phone",
+   "name": "Dispatcher call",
+   "summary": "Live in-browser dispatcher call.",
+   "sourceBody": "",
+   "verdict": "pending",
+   "verdicts": [
+    "pending"
+   ],
+   "ticketId": "tck-voice-bmqwih",
+   "tools": [],
+   "pending": true
+  },
+  {
+   "id": "voice-vc-mwbmlf6x",
+   "at": "2027-04-07T10:37:25.500Z",
+   "channel": "phone",
+   "name": "Dispatcher call",
+   "summary": "Live in-browser dispatcher call.",
+   "sourceBody": "",
+   "verdict": "pending",
+   "verdicts": [
+    "pending"
+   ],
+   "ticketId": "tck-voice-bmlf6x",
+   "tools": [],
+   "pending": true
+  },
+  {
+   "id": "voice-vc-mwbmk2bu",
+   "at": "2027-04-07T10:37:25.500Z",
+   "channel": "phone",
+   "name": "Dispatcher call",
+   "summary": "Live in-browser dispatcher call.",
+   "sourceBody": "",
+   "verdict": "pending",
+   "verdicts": [
+    "pending"
+   ],
+   "ticketId": "tck-voice-bmk2bu",
+   "tools": [],
+   "pending": true
+  },
+  {
+   "id": "voice-vc-mwbmi9oi",
+   "at": "2027-04-07T10:37:25.500Z",
+   "channel": "phone",
+   "name": "Dispatcher call",
+   "summary": "Live in-browser dispatcher call.",
+   "sourceBody": "",
+   "verdict": "pending",
+   "verdicts": [
+    "pending"
+   ],
+   "ticketId": "tck-voice-bmi9oi",
+   "tools": [],
+   "pending": true
+  }
+ ],
+ "beforeAfter": {
+  "withoutAi": {
+   "label": "Without AI",
+   "responseMinutes": 240,
+   "missedLeads": 3,
+   "overtimeHours": 3.7,
+   "costEur": 816
+  },
+  "withAi": {
+   "label": "With AI agents",
+   "responseMinutes": 2,
+   "missedLeads": 0,
+   "overtimeHours": 0,
+   "costEur": 396
+  },
+  "notes": "Without AI assumes every ticket waits about four hours for the Innendienst, every bookable lead is missed that morning, and 35% of handle time spills into overtime. With AI, replies go out at the event time; leftover cost is handle time minus the visible euro-rule result. This is a model, not a real financial result."
+ }
+}

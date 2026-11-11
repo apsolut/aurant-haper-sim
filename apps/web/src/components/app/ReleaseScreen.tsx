@@ -1,5 +1,6 @@
 "use client";
 
+import { ARCHIVE, ARCHIVE_DISABLED_LABEL, apiPath } from "@/lib/archive";
 import { useEffect, useState } from "react";
 import { Badge, Button, Eyebrow } from "@/components/ui/ui";
 
@@ -59,7 +60,7 @@ export function ReleaseScreen() {
   }
 
   useEffect(() => {
-    fetch("/api/swarm")
+    fetch(apiPath("/api/swarm"))
       .then((r) => r.json())
       .then((d) => { if (d.report) apply(d); else setError(d.error || "No report."); })
       .catch(() => setError("Could not load the precomputed swarm."));
@@ -94,8 +95,12 @@ export function ReleaseScreen() {
         <span className="font-mono text-[13px] text-[var(--op-muted)]">
           {report ? `${report.total} conversations` : "Loading…"} {precomputed ? "· precomputed stub harness" : `· live ${provider || "run"}`}
         </span>
-        <Button onClick={() => void liveRun()} loading={busy} iconRight={false}>Run a live check (10)</Button>
-        <a className="text-[13px] text-[var(--op-mint)]" href="/api/export/swarm">Download JSON →</a>
+        {ARCHIVE ? (
+          <Button disabled iconRight={false} title="The live and stub results below were recorded before the archive.">{ARCHIVE_DISABLED_LABEL}</Button>
+        ) : (
+          <Button onClick={() => void liveRun()} loading={busy} iconRight={false}>Run a live check (10)</Button>
+        )}
+        <a className="text-[13px] text-[var(--op-mint)]" href={apiPath("/api/export/swarm")} download="aurant-haper-swarm.json">Download JSON →</a>
       </div>
       {error && <p className="mt-3 text-[13px] text-[var(--op-error)]">{error}</p>}
       {report && (

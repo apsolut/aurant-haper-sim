@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:archive",
+  "outputDirectory": "apps/web/out",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "build": { "env": { "NEXT_PUBLIC_ARCHIVE": "1" } },
+  "redirects": [
+    { "source": "/dashboard", "destination": "/app", "permanent": false },
+    { "source": "/demo", "destination": "/app?tour=demo", "permanent": false },
+    { "source": "/firma", "destination": "/world", "permanent": false },
+    { "source": "/de", "destination": "/world", "permanent": false },
+    { "source": "/app/tickets", "destination": "/app/inbox", "permanent": false },
+    { "source": "/app/roi", "destination": "/app/metrics", "permanent": false },
+    { "source": "/app/traces", "destination": "/app/feed", "permanent": false },
+    { "source": "/api/:path*", "destination": "/", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/_next/static/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(media|voice)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ]
+}
