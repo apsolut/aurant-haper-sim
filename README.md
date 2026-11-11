@@ -4,7 +4,7 @@
 
 Fiktiver bayerischer Heizungs- und Sanitärbetrieb in Weidenbruck am See (synthetische PLZ 000xx). Dient dazu, einen Lead-Qualifier- und Terminbucher-Agenten vorzuführen und unter Stress zu setzen. Alle Daten sind simuliert.
 
-Live-Demo: <https://aurant-haper-sim.fly.dev/> (Fly.io, Region Frankfurt, rund um die Uhr). Dashboard: <https://aurant-haper-sim.fly.dev/app>. Deploy-Schritte: [DEPLOY.md](./DEPLOY.md).
+Live-Demo: <https://aurant-haper-sim.vercel.app/> (Fly.io, Region Frankfurt, rund um die Uhr). Dashboard: <https://aurant-haper-sim.vercel.app/app>. Deploy-Schritte: [DEPLOY.md](./DEPLOY.md).
 
 - Plan / MVP: [docs/PLAN.md](./docs/PLAN.md)
 - Architektur: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)

@@ -1,3 +1,5 @@
+
+> **Archived (Nov 2026):** the live Fly deployment was shut down. A static archive (no live AI; recordings kept) is at https://aurant-haper-sim.vercel.app, built with `npm run build:archive`.
 # Deploy
 
 Live demo (always on, region `fra`): **https://aurant-haper-sim.fly.dev/**
