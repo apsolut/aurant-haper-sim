@@ -647,7 +647,7 @@ export function SettingsIndex() {
   const cards = [
     ["/app/settings/company", "Company", "Name, hours, catchment, euro rates."],
     ["/app/settings/llm", "LLM provider", "Stub by default. Optional OpenAI or Anthropic."],
-    ["/app/settings/agents", "Agents", "Only the lead qualifier is live in v1."],
+    ["/app/settings/agents", "Agents", "Three agents are live: leads, website support, and back-office inbox."],
     ["/app/settings/appearance", "Appearance", "Theme and motion."],
   ];
   return (
@@ -902,30 +902,57 @@ export function SettingsLlm() {
 
 export function SettingsAgents() {
   const { state, act, setToast } = useSim();
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
   if (!state) return null;
+  const agents = state.agents ?? [];
   return (
     <div>
       <h1 className="text-[32px] font-medium">Agents</h1>
       <SettingsNav current="/app/settings/agents" />
-      <table className="mt-2 w-full max-w-xl text-left">
-        <thead><tr className="text-[13px] text-[var(--op-muted)]"><th>Agent</th><th>Status</th><th>v1</th></tr></thead>
+      <table className="mt-2 w-full max-w-2xl text-left">
+        <thead><tr className="text-[13px] text-[var(--op-muted)]"><th>Agent</th><th>Status</th><th>Scope</th></tr></thead>
         <tbody>
-          <tr className="h-12 border-t border-[var(--op-frame-border)]">
-            <td>Lead qualifier & booker</td>
-            <td><input type="checkbox" checked={state.agentEnabled} onChange={(e) => { if (!e.target.checked) setConfirm(true); else void act({ action: "setAgent", enabled: true }); }} /></td>
-            <td><Badge tone="live">Live</Badge></td>
-          </tr>
-          {["Website & support", "Back-office inbox", "Phone / VoiceGuard"].map((n) => (
-            <tr key={n} className="h-12 border-t border-[var(--op-frame-border)] text-[var(--op-muted)]">
-              <td>{n}</td>
-              <td><input type="checkbox" disabled title="Not in v1." /></td>
-              <td><Badge tone="not-in-v1" /></td>
+          {agents.map((a) => (
+            <tr key={a.id} className="h-14 border-t border-[var(--op-frame-border)]">
+              <td>
+                <div>{a.name}</div>
+                <div className="text-[13px] text-[var(--op-muted)]">{a.role}</div>
+              </td>
+              <td>
+                <input
+                  type="checkbox"
+                  className="size-5"
+                  checked={a.enabled}
+                  aria-label={`${a.enabled ? "Pause" : "Enable"} ${a.name}`}
+                  onChange={(e) => {
+                    if (!e.target.checked) setConfirm(a.id);
+                    else void act({ action: "setAgent", agentId: a.id, enabled: true });
+                  }}
+                />
+              </td>
+              <td><Badge tone={a.enabled ? "live" : "neutral"}>{a.enabled ? "Live" : "Paused"}</Badge></td>
             </tr>
           ))}
+          <tr className="h-14 border-t border-[var(--op-frame-border)] text-[var(--op-muted)]">
+            <td>Phone / VoiceGuard<div className="text-[13px]">Not in this release.</div></td>
+            <td><input type="checkbox" className="size-5" disabled title="Not in this release." /></td>
+            <td><Badge tone="not-in-v1" /></td>
+          </tr>
         </tbody>
       </table>
-      <Dialog open={confirm} title="Pause the lead qualifier?" body="New tickets will pile up unhandled until you turn it back on. Existing grades stay." confirmLabel="Pause agent" tone="destructive" onCancel={() => setConfirm(false)} onConfirm={() => { void act({ action: "setAgent", enabled: false }); setToast("Lead qualifier paused."); setConfirm(false); }} />
+      <Dialog
+        open={!!confirm}
+        title="Pause this agent?"
+        body="New tickets for this agent will pile up unhandled until you turn it back on. Existing grades stay."
+        confirmLabel="Pause agent"
+        tone="destructive"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm) void act({ action: "setAgent", agentId: confirm, enabled: false });
+          setToast("Agent paused.");
+          setConfirm(null);
+        }}
+      />
     </div>
   );
 }

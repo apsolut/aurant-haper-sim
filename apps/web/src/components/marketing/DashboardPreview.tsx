@@ -21,7 +21,7 @@ export function DashboardPreview() {
     const apply = (snap: Snapshot) => {
       if (!cancelled) setState(snap);
     };
-    fetch("/api/state", { cache: "no-store" })
+    fetch("/api/preview", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data) apply(data as Snapshot);
@@ -29,18 +29,8 @@ export function DashboardPreview() {
       .catch(() => {
         /* preview stays in the empty composition */
       });
-    const es = new EventSource("/api/events");
-    es.onmessage = (e) => {
-      try {
-        const ev = JSON.parse(e.data) as { type?: string; snapshot?: Snapshot };
-        if (ev.snapshot) apply(ev.snapshot);
-      } catch {
-        /* ignore malformed ticks */
-      }
-    };
     return () => {
       cancelled = true;
-      es.close();
     };
   }, []);
 

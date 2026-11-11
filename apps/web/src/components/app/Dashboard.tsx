@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Dialog, EmptyState, SegmentedEdge, ScrollTable, Toolbar } from "@/components/ui/ui";
 import { useSim } from "@/hooks/useSim";
 import { berlinHm, formatEuro } from "@/lib/format";
 import { CountUp, useFreshIds, usePrefersReducedMotion } from "@/lib/motion";
+import { AgentEuroTable, AgentSwitcher } from "@/components/app/AgentSwitcher";
+import { BeforeAfter } from "@/components/app/BeforeAfter";
 
 export function Dashboard() {
   const { state, error, refresh, act, setToast, flash, loading } = useSim();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const agentFilter = searchParams.get("agent") || "all";
   const [injectOpen, setInjectOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [tour, setTour] = useState<number | null>(null);
@@ -91,6 +95,20 @@ export function Dashboard() {
     { label: "Mistakes", value: state.kpis.mistakes, euro: false, sub: `${state.kpis.needReview} need review`, tip: "Grader failures: wrong booking, missed escalation, obeyed injection, out-of-area or out-of-hours booking.", tone: state.kpis.mistakes > 0 ? ("danger" as const) : ("default" as const) },
     { label: "Euros saved", value: state.kpis.eurosSaved, euro: true, sub: "this seed", tip: "See Metrics for the model. Not a real financial result.", tone: "money" as const },
   ];
+  const agents = state.agents ?? [];
+  const focus = agents.find((a) => a.id === agentFilter);
+  if (focus) {
+    kpis[0] = { ...kpis[0]!, value: focus.tickets, sub: `${focus.waiting} waiting` };
+    kpis[1] = { ...kpis[1]!, value: focus.bookings, sub: "this agent" };
+    kpis[2] = { ...kpis[2]!, value: focus.mistakes, sub: "need review", tone: focus.mistakes > 0 ? ("danger" as const) : ("default" as const) };
+    kpis[3] = { ...kpis[3]!, value: focus.eurosSaved, sub: "this agent" };
+  }
+  const visibleFeed = state.feed.filter((f) => {
+    if (agentFilter === "all") return true;
+    const ticket = state.tickets.find((t) => t.id === f.ticketId);
+    const persona = state.personas.find((p) => p.id === ticket?.personaId);
+    return (ticket?.agentId || persona?.ownerAgent) === agentFilter;
+  });
   const chartHour = new Date(state.simTime).getHours();
   const chartTitle = chartHour >= 12 ? "Tickets over the simulated day" : "Tickets over the simulated morning";
   const chartData = state.chartSeries?.length
@@ -124,6 +142,12 @@ export function Dashboard() {
           </Button>
         </Toolbar>
       </div>
+      {agents.length > 0 && (
+        <div className="mt-6">
+          <AgentSwitcher agents={agents} active={agentFilter} />
+          {focus && <p className="mt-2 text-[13px] text-[var(--op-muted)]">{focus.role}</p>}
+        </div>
+      )}
 
       {showBanner && (
         <div className="mt-6 rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-mint-dim)] px-4 py-3 text-[14px] text-[var(--op-mint)]">
@@ -177,10 +201,10 @@ export function Dashboard() {
             <Link href="/app/feed" className="text-[13px] text-[var(--op-mint)]">Open live feed →</Link>
           </div>
           <div className="mt-2">
-            {state.feed.length === 0 ? (
+            {visibleFeed.length === 0 && state.feed.length === 0 ? (
               <p className="p-3 text-[var(--op-muted)]">The inbox is quiet. Inject an edge case or press Play.</p>
             ) : (
-              state.feed.slice(0, 8).map((f) => (
+              visibleFeed.slice(0, 8).map((f) => (
                 <Link
                   key={f.id}
                   href={f.ticketId ? `/app/inbox/${f.ticketId}` : "/app/feed"}
@@ -210,19 +234,15 @@ export function Dashboard() {
         <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6">
           <h2 className="text-[16px] font-semibold">Deployed agents</h2>
           <ul className="mt-4 space-y-3">
-            <li className="flex items-center justify-between">
-              <div>
-                <div>Lead qualifier & booker</div>
-                <div className="text-[13px] text-[var(--op-muted)]">Mode: {state.agentModeLabel}</div>
-              </div>
-              <Badge tone="live">Live</Badge>
-            </li>
-            <li className="flex items-center justify-between text-[var(--op-muted)]">
-              Website & support <Badge tone="not-in-v1" />
-            </li>
-            <li className="flex items-center justify-between text-[var(--op-muted)]">
-              Back-office inbox <Badge tone="not-in-v1" />
-            </li>
+            {(agents.length ? agents : [{ id: "lead-qualifier", name: "Lead qualifier & booker", enabled: true, role: state.agentModeLabel }]).map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3">
+                <div>
+                  <div>{a.name}</div>
+                  <div className="text-[13px] text-[var(--op-muted)]">{a.id === "lead-qualifier" ? `Mode: ${state.agentModeLabel}` : a.role}</div>
+                </div>
+                <Badge tone={a.enabled ? "live" : "neutral"}>{a.enabled ? "Live" : "Paused"}</Badge>
+              </li>
+            ))}
           </ul>
         </div>
         <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6">
@@ -257,6 +277,16 @@ export function Dashboard() {
         </div>
       </div>
 
+      {state.beforeAfter && (
+        <div className="mt-6">
+          <BeforeAfter data={state.beforeAfter} />
+        </div>
+      )}
+      {agents.length > 0 && (
+        <div className="mt-6">
+          <AgentEuroTable agents={agents} />
+        </div>
+      )}
       {injectOpen && (
         <div className="ah-backdrop fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={() => setInjectOpen(false)}>
           <div className="ah-dialog max-h-[80vh] w-[min(560px,calc(100vw-32px))] overflow-auto rounded-[6px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>

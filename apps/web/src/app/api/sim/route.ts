@@ -13,6 +13,7 @@ export async function POST(req: Request) {
     injectId?: string;
     enabled?: boolean;
     providerId?: string;
+    agentId?: string;
   };
   if (usesExternalClock()) {
     const { status, json } = await postWorker("/sim", body);
@@ -43,8 +44,11 @@ export async function POST(req: Request) {
       await rt.runToEnd();
       break;
     case "setAgent":
-      rt.agentEnabled = body.enabled !== false;
-      if (!rt.agentEnabled) rt.emit({ type: "toast", message: "Lead qualifier paused." });
+      if (body.agentId) rt.setAgentEnabled(body.agentId, body.enabled !== false);
+      else {
+        rt.agentEnabled = body.enabled !== false;
+        rt.setAgentEnabled("lead-qualifier", rt.agentEnabled);
+      }
       break;
     case "setProvider":
       rt.providerId = (body.providerId as typeof rt.providerId) || "stub";

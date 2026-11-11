@@ -279,7 +279,7 @@ Leistungen lead: `Transparente Preise, feste Zeiten, kein Verkauf am Sonntagmorg
 
 - Prefer concrete nouns (Weidenbruck, Monday, Sunday 03:00, €18, Art. 17) over “seamless”, “powerful”, “next-generation”, “AI-powered”.
 - Do not use “magic”, “delve”, “unlock”, “supercharge”, or emoji in product chrome.
-- Do not claim three agents are live.
+- The three agents (lead qualifier, website/support, back-office inbox) are live in the simulator. Do not claim they are installed at a real firm.
 - Do not claim euros saved are a real financial result.
 - German in-world copy uses “Sie” on the public site, “du” never, dialect only in persona messages.
 - Buttons are verbs: Open, Talk, Send, Inject, Reset, Pause, Save, Call.

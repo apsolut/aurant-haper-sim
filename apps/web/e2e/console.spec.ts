@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const routes = ["/", "/how-it-works", "/install", "/app", "/app/inbox", "/app/feed", "/world"];
+const routes = ["/", "/how-it-works", "/install", "/app", "/app/inbox", "/app/feed", "/app/attack", "/world", "/world/faq"];
 
 function isBenign(text: string) {
   return /Download the React DevTools|favicon|hydration from a server component/i.test(text);

@@ -21,6 +21,7 @@ export function WorldShell({
   const defaultOpen = path === "/world/kontakt";
   const links = [
     ["/world/leistungen", "Leistungen"],
+    ["/world/faq", "FAQ"],
     ["/world/notdienst", "Notdienst"],
     ["/world/ueber-uns", "Über uns"],
     ["/world/kontakt", "Kontakt"],
@@ -70,7 +71,7 @@ export function WorldShell({
           </div>
         </div>
       )}
-      <main className="mx-auto w-full max-w-[1120px] px-6 py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1120px] px-6 py-10"><div className="pb-28">{children}</div></main>
       <footer className="bg-[var(--w-petrol)] px-6 py-10 text-[var(--w-petrol-text)]">
         <div className="mx-auto max-w-[1120px]">
           <div className="font-semibold">

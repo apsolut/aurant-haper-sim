@@ -17,14 +17,20 @@ export async function POST(req: Request) {
       reply: "Der Chat ist gerade nicht besetzt. Rufen Sie 04500 90 40 00 an.",
     });
   }
+  if (rt.agentEnabledById["website-support"] === false) {
+    return NextResponse.json({
+      ok: false,
+      offline: true,
+      reply: "Der Chat ist gerade nicht besetzt. Rufen Sie 04500 90 40 00 an.",
+    });
+  }
   const id = rt.inboundFromWorld({
     name: body.name || "Website-Chat",
     channel: "chat",
     body: body.message,
     subject: "Chat",
   });
-  // Wait briefly for the stub to answer
-  await new Promise((r) => setTimeout(r, 80));
+  await rt.handleQueuedNow();
   const snap = rt.snapshot();
   const ev = snap.messages.filter((m) => m.role === "agent").at(-1);
   return NextResponse.json({ ok: true, id, reply: ev?.body || "" });

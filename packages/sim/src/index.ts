@@ -21,3 +21,12 @@ export { writeSettingsOverlay, loadSettingsOverlay } from "./db/persist.js";
 export * from "./agent/policy.js";
 export * from "./llm/usage.js";
 export * from "./llm/budget.js";
+
+export * from "./agent/catalog.js";
+export * from "./agent/trace.js";
+export * from "./faq.js";
+export * from "./invoices.js";
+export * from "./install.js";
+export * from "./compare.js";
+
+export * from "./attack.js";

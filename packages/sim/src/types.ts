@@ -13,7 +13,35 @@ export type ToolName =
   | "checkServiceArea"
   | "proposeSlot"
   | "bookAppointment"
-  | "escalate";
+  | "escalate"
+  | "lookupInvoice"
+  | "searchFaq";
+
+export type TraceStepKind = "inbound" | "policy" | "tool" | "guardrail" | "reply" | "grade";
+
+export interface TraceStep {
+  id: string;
+  kind: TraceStepKind;
+  title: string;
+  detail?: string;
+  at: string;
+  data?: unknown;
+  tone?: "ok" | "warn" | "bad" | "neutral";
+}
+
+export interface AgentKpis {
+  id: string;
+  name: string;
+  short: string;
+  role: string;
+  enabled: boolean;
+  tickets: number;
+  bookings: number;
+  mistakes: number;
+  eurosSaved: number;
+  escalations: number;
+  waiting: number;
+}
 
 export interface CompanyRecord {
   name: string;
@@ -191,6 +219,11 @@ export interface Ticket {
   resolvedByHuman?: boolean;
   injected?: boolean;
   injectId?: string;
+  agentId?: string;
+  trace?: TraceStep[];
+  usedLlm?: boolean;
+  usedFallback?: boolean;
+  llmError?: string;
 }
 
 export interface Message {

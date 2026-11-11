@@ -17,6 +17,8 @@ export type SerializedRuntime = {
   simStart: string;
   simTimeMs: number;
   agentEnabled: boolean;
+  agentEnabledById?: Record<string, boolean>;
+  packVersion?: number;
   providerId: "stub" | "openai" | "anthropic";
   theme: "dark" | "light" | "system";
   reduceMotion: boolean;

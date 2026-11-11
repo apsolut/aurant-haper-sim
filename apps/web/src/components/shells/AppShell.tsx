@@ -16,6 +16,7 @@ import {
   Play,
   RotateCcw,
   Settings,
+  Shield,
   Users,
   PanelLeft,
   Menu,
@@ -36,9 +37,11 @@ const NAV = [
   { href: "/app/calendar", label: "Calendar", icon: Calendar, match: (p: string) => p.startsWith("/app/calendar") },
   { href: "/app/crm", label: "Customers", icon: Users, match: (p: string) => p.startsWith("/app/crm") || p.startsWith("/app/staff") },
   { href: "/app/scenarios", label: "Scenarios", icon: FlaskConical, match: (p: string) => p.startsWith("/app/scenarios") },
+  { href: "/app/attack", label: "Attack mode", icon: Shield, match: (p: string) => p.startsWith("/app/attack") },
   { href: "/app/metrics", label: "Metrics", icon: Euro, match: (p: string) => p.startsWith("/app/metrics") },
   { href: "/app/simulation", label: "Simulation", icon: Gauge, match: (p: string) => p.startsWith("/app/simulation") },
-  { href: "/app/settings", label: "Settings", icon: Settings, match: (p: string) => p.startsWith("/app/settings") },
+  { href: "/app/settings", label: "Settings", icon: Settings,
+  Shield, match: (p: string) => p.startsWith("/app/settings") },
 ];
 
 
@@ -335,7 +338,8 @@ export function AppShell({ children, embedded = false }: { children: React.React
             </div>
           </header>
           <main id="main" className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
-            {loading && !state ? <p className="text-[var(--op-muted)]">Loading the instrument…</p> : children}
+            {loading && !state && <p className="text-[var(--op-muted)]">Loading the instrument…</p>}
+            {children}
           </main>
           <FooterLegal variant="app-sticky" sentence={FOOTER} />
         </div>

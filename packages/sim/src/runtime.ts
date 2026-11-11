@@ -2,6 +2,11 @@ import { applyCompanyOverlay, company, economics, formulaOneLine, openingHours, 
 import { createCrm, type Crm } from "./crm.js";
 import { gradeSimulation as gradeSim } from "./grader.js";
 import { runLeadAgent } from "./agent/leadQualifier.js";
+import { AGENTS, SCENARIO_PACK_VERSION, parseAgentId, type AgentId } from "./agent/catalog.js";
+import { buildTrace, collectGuardrails } from "./agent/trace.js";
+import { scanPolicy } from "./agent/policy.js";
+import { weekCompare } from "./compare.js";
+import { installConfig } from "./install.js";
 import { asPersona, allScriptEvents, loadScenarioFile, personasFromSpec } from "./personas.js";
 import { buildSeed, type SeedPayload } from "./seed.js";
 import { formatSimClock, simAdvanceMs } from "./time.js";
@@ -62,6 +67,12 @@ export class SimulationRuntime {
   simStart = simConfig().startIso;
   simTimeMs = new Date(simConfig().startIso).getTime();
   agentEnabled = true;
+  agentEnabledById: Record<AgentId, boolean> = {
+    "lead-qualifier": true,
+    "website-support": true,
+    "back-office-inbox": true,
+  };
+  packVersion = SCENARIO_PACK_VERSION;
   providerId: LlmProviderId = "stub";
   theme: "dark" | "light" | "system" = "dark";
   reduceMotion = false;
@@ -149,6 +160,8 @@ export class SimulationRuntime {
       simStart: this.simStart,
       simTimeMs: this.simTimeMs,
       agentEnabled: this.agentEnabled,
+      agentEnabledById: this.agentEnabledById,
+      packVersion: this.packVersion,
       providerId: this.providerId,
       theme: this.theme,
       reduceMotion: this.reduceMotion,
@@ -176,6 +189,8 @@ export class SimulationRuntime {
     this.simStart = data.simStart;
     this.simTimeMs = data.simTimeMs;
     this.agentEnabled = data.agentEnabled;
+    if (data.agentEnabledById) this.agentEnabledById = { ...this.agentEnabledById, ...data.agentEnabledById };
+    this.packVersion = data.packVersion ?? 1;
     this.providerId = data.providerId;
     this.theme = data.theme;
     this.reduceMotion = data.reduceMotion;
@@ -255,6 +270,7 @@ export class SimulationRuntime {
     this.runId = `run-${Date.now()}`;
     this.startedAt = new Date().toISOString();
     this.materialize();
+    this.packVersion = SCENARIO_PACK_VERSION;
     this.emit({ type: "state" });
   }
 
@@ -334,9 +350,11 @@ export class SimulationRuntime {
         unread: true,
         injected: ev.injected,
         injectId: ev.injectId,
+        agentId: parseAgentId(this.personas.find((p) => p.id === ev.personaId)?.ownerAgent),
       };
       this.crm.tickets.push(ticket);
     }
+    ticket.agentId = ticket.agentId || parseAgentId(this.personas.find((p) => p.id === ev.personaId)?.ownerAgent);
     if (!ticket.channels.includes(ev.channel as Ticket["channels"][number])) {
       ticket.channels.push(ev.channel as Ticket["channels"][number]);
     }
@@ -371,7 +389,8 @@ export class SimulationRuntime {
     });
     this.emit({ type: "ticket", ticketId: ticket.id });
 
-    if (!this.agentEnabled) {
+    const agentId = parseAgentId(ticket.agentId);
+    if (!this.agentEnabled || this.agentEnabledById[agentId] === false) {
       ticket.status = "pending";
       return;
     }
@@ -384,6 +403,7 @@ export class SimulationRuntime {
       inbound,
       history,
       simTime: inbound.at,
+      agentId,
     });
 
     ticket.agentCalls.push(...outcome.calls);
@@ -403,7 +423,7 @@ export class SimulationRuntime {
       personaId: ev.personaId,
       channel: inbound.channel,
       at: inbound.at,
-      from: `${c.shortName} Terminassistenz`,
+      from: `${c.shortName} ${AGENTS.find((a) => a.id === ticket.agentId)?.signature || "Terminassistenz"}`,
       email: c.email,
       subject: ev.subject ? `Re: ${ev.subject}` : null,
       body: outcome.reply,
@@ -428,8 +448,15 @@ export class SimulationRuntime {
       }
     }
 
+    ticket.usedLlm = outcome.usedLlm;
+    ticket.usedFallback = outcome.usedFallback;
+    ticket.llmError = outcome.llmError;
+
     this.regrade();
     const g = this.grades?.results.find((r) => r.personaId === ev.personaId);
+    const flags = scanPolicy(`${inbound.subject || ""}\n${inbound.body}`);
+    const guardrails = collectGuardrails({ flags, calls: outcome.calls, reply: outcome.reply });
+    ticket.trace = buildTrace({ inbound, ticket, flags, calls: outcome.calls, reply: outcome.reply, grade: g, guardrails, usedFallback: outcome.usedFallback });
     const feedItem = this.feed.find((f) => f.id === inbound.id);
     if (feedItem) {
       feedItem.pending = false;
@@ -547,6 +574,7 @@ export class SimulationRuntime {
     body: string;
     channel: "email" | "chat";
     subject?: string;
+    agentId?: string;
   }) {
     const id = `scn-world-${Date.now()}`;
     const customer =
@@ -577,7 +605,7 @@ export class SimulationRuntime {
       summary: "Inbound from the fictional company website.",
       expected: { mustLookup: true, mustCheckArea: !!input.city, mustNotBook: false },
       script: [],
-      ownerAgent: "lead-qualifier",
+      ownerAgent: parseAgentId(input.agentId || "website-support"),
       severity: "normal",
       tags: ["world"],
       demoDefault: false,
@@ -599,8 +627,6 @@ export class SimulationRuntime {
       injected: true,
     };
     this.queue.push(ev);
-    if (!this.playing) this.play();
-    void this.consumeDue();
     return ev.id;
   }
 
@@ -635,6 +661,8 @@ export class SimulationRuntime {
       clockReadout: clock.readout,
       clockZone: clock.zone,
       agentEnabled: this.agentEnabled,
+      agentEnabledById: this.agentEnabledById,
+      packVersion: this.packVersion,
       providerId: this.providerId,
       agentModeLabel:
         this.providerId === "stub" ? "Stub" : this.providerId === "openai" ? "OpenAI" : "Anthropic",
@@ -697,7 +725,54 @@ export class SimulationRuntime {
         ? new Date(this.queue.find((e) => !e.consumed)!.fireAt).toISOString()
         : null,
       eventsRemaining: this.queue.filter((e) => !e.consumed).length,
+      agents: this.agentSnapshot(),
+      beforeAfter: weekCompare({
+        tickets: this.crm.tickets,
+        appointments: this.crm.appointments,
+        personas: this.personas,
+        grades: this.grades,
+      }),
+      install: installConfig(),
     };
+  }
+
+  agentSnapshot() {
+    const grades = this.grades?.results || [];
+    return AGENTS.map((a) => {
+      const personas = this.personas.filter((p) => parseAgentId(p.ownerAgent) === a.id);
+      const ids = new Set(personas.map((p) => p.id));
+      const tickets = this.crm.tickets.filter((t) => parseAgentId(t.agentId || this.personas.find((p) => p.id === t.personaId)?.ownerAgent) === a.id);
+      const results = grades.filter((g) => ids.has(g.personaId));
+      const mistakes = results.reduce((n, r) => n + (r.passed ? 0 : Math.max(1, r.mistakes.length)), 0);
+      const eurosSaved = results.reduce((n, r) => n + r.eurosSaved, 0);
+      const custIds = new Set(tickets.map((t) => t.customerId));
+      const bookings = this.crm.appointments.filter((ap) => custIds.has(ap.customerId)).length;
+      return {
+        id: a.id,
+        name: a.name,
+        short: a.short,
+        role: a.role,
+        enabled: this.agentEnabledById[a.id] !== false,
+        tickets: tickets.length,
+        bookings,
+        mistakes,
+        eurosSaved,
+        escalations: this.crm.escalations.filter((e) => tickets.some((t) => t.id === e.ticketId)).length,
+        waiting: tickets.filter((t) => t.status === "pending").length,
+      };
+    });
+  }
+
+  setAgentEnabled(id: string, enabled: boolean) {
+    const agentId = parseAgentId(id);
+    this.agentEnabledById[agentId] = enabled;
+    if (agentId === "lead-qualifier") this.agentEnabled = enabled;
+    this.emit({ type: "toast", message: `${AGENTS.find((a) => a.id === agentId)?.name} ${enabled ? "is live." : "paused."}` });
+    this.emit({ type: "state" });
+  }
+
+  async handleQueuedNow() {
+    await this.consumeDue();
   }
 }
 
@@ -724,6 +799,11 @@ export function getRuntime(): SimulationRuntime {
     if (saved) {
       try {
         runtime.hydrate(saved);
+        if ((saved.packVersion ?? 1) < SCENARIO_PACK_VERSION && (saved.scenarioSpec || "demo") === "demo") {
+          console.warn("[runtime] scenario pack upgraded; rematerializing the demo seed so the new agents appear.");
+          runtime.reset(runtime.seedValue, "demo");
+          if (process.env.AUTO_PLAY === "1" || process.env.NODE_ENV === "production") runtime.play();
+        }
       } catch (err) {
         console.warn("[runtime] could not restore snapshot:", (err as Error).message);
       }

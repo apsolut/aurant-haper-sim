@@ -1,3 +1,13 @@
+export type TraceStep = {
+  id: string;
+  kind: "inbound" | "policy" | "tool" | "guardrail" | "reply" | "grade";
+  title: string;
+  detail?: string;
+  at: string;
+  data?: unknown;
+  tone?: "ok" | "warn" | "bad" | "neutral";
+};
+
 export type Snapshot = {
   runId: string;
   startedAt: string;
@@ -81,6 +91,9 @@ export type Snapshot = {
     unread?: boolean;
     resolvedByHuman?: boolean;
     injected?: boolean;
+    agentId?: string;
+    trace?: TraceStep[];
+    usedFallback?: boolean;
   }>;
   messages: Array<{
     id: string;
@@ -212,4 +225,30 @@ export type Snapshot = {
   }>;
   nextEventAt: string | null;
   eventsRemaining: number;
+  agents?: Array<{
+    id: string;
+    name: string;
+    short: string;
+    role: string;
+    enabled: boolean;
+    tickets: number;
+    bookings: number;
+    mistakes: number;
+    eurosSaved: number;
+    escalations: number;
+    waiting: number;
+  }>;
+  beforeAfter?: {
+    withoutAi: { label: string; responseMinutes: number; missedLeads: number; overtimeHours: number; costEur: number };
+    withAi: { label: string; responseMinutes: number; missedLeads: number; overtimeHours: number; costEur: number };
+    notes: string;
+  };
+  install?: {
+    contactHref: string;
+    contactLabel: string;
+    packages: Array<{ id: string; name: string; price: string; pricePlaceholder: boolean; blurb: string; includes: string[] }>;
+    weeks: Array<{ week: string; title: string; body: string }>;
+  };
+  packVersion?: number;
 };
+

@@ -27,6 +27,8 @@ export async function POST(req: Request) {
     const { status, json } = await postWorker("/world/inbound", payload);
     return NextResponse.json(json, { status });
   }
-  getRuntime().inboundFromWorld(payload);
+  const rt = getRuntime();
+  rt.inboundFromWorld(payload);
+  await rt.handleQueuedNow();
   return NextResponse.json({ ok: true });
 }

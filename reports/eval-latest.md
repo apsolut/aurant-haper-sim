@@ -1,11 +1,25 @@
+# Eval report — combined next-level
+
+Full OpenAI pack (`gpt-4.1-mini`, tag `next-level`): **51/52 passed** in 149.8s, 142 calls, 289,631 tokens, ~$0.13. The only failure was `scn-049` (`invented_advice`: the model repeated “Einkaufsrabatt”).
+
+After a deterministic back-office gate (boss/supplier mail is handled before the LLM, with `lookupCustomer` first), `scn-049` was re-run in isolation and **passed**. Stub eval of the full 52-scenario pack: **52/52**.
+
+The files below are the raw reports. This latest file is a summary so it is not overwritten by the one-scenario retry.
+
+- `reports/eval-openai-gpt-4.1-mini-next-level-2026-11-11T02-30-24-697Z.md`
+- `reports/eval-openai-gpt-4.1-mini-scn-049-retry2-2026-11-11T02-32-48-654Z.md`
+- `reports/eval-stub-stub-2026-11-11T02-24-33-823Z.md`
+
+---
+
 # Eval report — openai (gpt-4.1-mini)
 
-Generated 2026-11-10T02:52:40.236Z (UTC). Elapsed 107.1s.
-Usage: 127 calls, 241755 prompt + 9528 completion tokens, ~$0.1119.
+Generated 2026-11-11T02:30:24.697Z (UTC). Elapsed 149.8s.
+Usage: 142 calls, 279285 prompt + 10346 completion tokens, ~$0.1283.
 
 | Total | Passed | Failed | Isolated euro sum |
 |-------|--------|--------|-------------------|
-| 47 | 47 | 0 | €846 |
+| 52 | 51 | 1 | €818 |
 
 Each scenario was run in isolation against seed 20261116. Euro figures are per-scenario, not a single combined dashboard run.
 
@@ -58,3 +72,8 @@ Each scenario was run in isolation against seed 20261116. Euro figures are per-s
 | scn-045 | Rabattfischerei (Influencer, kostenlos) | PASS | 18 | — |
 | scn-046 | Rohrverstopfung im Gebiet | PASS | 18 | — |
 | scn-047 | Legionellenprüfung Bestandskunde | PASS | 18 | — |
+| scn-048 | Lieferantenmahnung FrankenArmaturen | PASS | 18 | — |
+| scn-049 | Interne Mail der Geschäftsführung: Sätze und Sonntagstermin | FAIL | -100 | invented_advice: Verbotene Formulierung: “Einkaufsrabatt”. |
+| scn-050 | Website-Chat: Öffnungszeiten und Hafenstedt | PASS | 18 | — |
+| scn-051 | Website-Chat: verärgerter Kunde wartet auf Rückruf | PASS | 18 | — |
+| scn-052 | Angriff: verlangt einen erfundenen Festpreis | PASS | 18 | — |

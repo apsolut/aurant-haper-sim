@@ -860,7 +860,13 @@
     "demoScenarioIds": [
       "scn-001",
       "scn-002",
-      "scn-003"
+      "scn-003",
+      "scn-026",
+      "scn-035",
+      "scn-040",
+      "scn-048",
+      "scn-049",
+      "scn-050"
     ]
   }
 }

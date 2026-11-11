@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TraceScreen } from "@/components/app/Screens";
+import { TraceScreen } from "@/components/app/TraceView";
 
 export const metadata: Metadata = { title: "Trace — Aurant Haper Simulator" };
 

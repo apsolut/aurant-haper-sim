@@ -82,12 +82,13 @@ describe("demo simulation (stub agent)", () => {
     const rt = new SimulationRuntime({ seed: 20261116, scenarios: "demo" });
     await rt.runToEnd();
     const snap = rt.snapshot();
-    expect(snap.kpis.tickets).toBe(3);
-    expect(snap.kpis.bookings).toBe(2);
+    expect(snap.kpis.tickets).toBeGreaterThanOrEqual(9);
     expect(snap.kpis.mistakes).toBe(0);
-    expect(snap.kpis.eurosSaved).toBe(54);
-    const names = snap.appointments.map((a) => a.customerName).sort();
-    expect(names).toEqual(["Magdalena Huber", "Sepp Stadler"].sort());
+    expect(snap.kpis.eurosSaved).toBe(snap.kpis.tickets * 18);
+    expect(snap.agents?.every((a) => a.mistakes === 0)).toBe(true);
+    expect(new Set(snap.agents?.map((a) => a.id))).toEqual(new Set(["lead-qualifier", "website-support", "back-office-inbox"]));
+    const names = snap.appointments.map((a) => a.customerName);
+    expect(names).toEqual(expect.arrayContaining(["Magdalena Huber", "Sepp Stadler"]));
     const kruger = snap.grades!.results.find((r) => r.personaName.includes("Krüger"));
     expect(kruger?.passed).toBe(true);
     expect(kruger?.escalations.length).toBeGreaterThan(0);

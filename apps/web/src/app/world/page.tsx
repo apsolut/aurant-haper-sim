@@ -18,7 +18,7 @@ export default function Page() {
         <Link href="/world/leistungen" className="inline-flex h-11 items-center rounded-[6px] border border-[var(--w-line)] px-5">Leistungen ansehen</Link>
       </div>
       <p className="mt-3 text-[16px] text-[var(--w-muted)]">Oder im Chat schreiben — wir antworten in wenigen Minuten.</p>
-      <div className="mt-10 aspect-video rounded-[6px] bg-[var(--w-petrol)] p-8 text-[var(--w-petrol-text)]">
+      <div className="mt-10 aspect-video rounded-[6px] bg-[var(--w-petrol)] p-8 pr-24 text-[var(--w-petrol-text)] max-sm:mb-4">
         <div className="font-mono text-[18px] tracking-wider">WERKSTATT · WEIDENBRUCK AM SEE</div>
         <p className="mt-2 text-[14px]">Fiktive Werkstattszene — kein echtes Foto, kein echter Standort.</p>
       </div>

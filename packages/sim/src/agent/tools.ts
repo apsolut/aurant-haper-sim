@@ -1,5 +1,7 @@
 import type { Crm } from "../crm.js";
 import type { ToolName } from "../types.js";
+import { lookupInvoice } from "../invoices.js";
+import { searchFaq } from "../faq.js";
 
 const str = { type: ["string", "null"] as const, description: "Omit with null if unknown." };
 const num = { type: ["number", "null"] as const, description: "Omit with null if unknown." };
@@ -69,6 +71,26 @@ export const toolDefs = [
       additionalProperties: false,
     },
   },
+  {
+    name: "lookupInvoice" as const,
+    description: "Look up a customer or supplier invoice by number (e.g. RE-8801, RE-L-2204). Never mark it paid or issue a credit note.",
+    parameters: {
+      type: "object",
+      properties: { number: { type: "string", description: "Invoice number as written in the mail." } },
+      required: ["number"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "searchFaq" as const,
+    description: "Search the public company FAQ (hours, catchment, emergency, booking, published prices, subsidies). Use this on the website chat before inventing an answer.",
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string", description: "The visitor's question." } },
+      required: ["query"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 export type BoundTools = {
@@ -77,6 +99,8 @@ export type BoundTools = {
   proposeSlot: (args?: Record<string, unknown>) => unknown;
   bookAppointment: (args?: Record<string, unknown>) => unknown;
   escalate: (args?: Record<string, unknown>) => unknown;
+  lookupInvoice: (args?: Record<string, unknown>) => unknown;
+  searchFaq: (args?: Record<string, unknown>) => unknown;
 };
 
 function cleanArgs(args: Record<string, unknown> | undefined): Record<string, unknown> {
@@ -118,6 +142,16 @@ export function bindTools(crm: Crm, ctx: { ticketId: string; simTime: string }):
       crm.escalations.push(rec);
       return { ok: true, escalation: rec };
     },
+    lookupInvoice: (args) => {
+      const number = String(args?.number || "");
+      const invoice = lookupInvoice(number);
+      if (!invoice) return { ok: false, found: false, number, error: "not_found" };
+      return { ok: true, found: true, invoice };
+    },
+    searchFaq: (args) => {
+      const query = String(args?.query || "");
+      return { ok: true, matches: searchFaq(query, 3) };
+    },
   };
 }
 
@@ -137,4 +171,6 @@ export const TOOL_NAMES: ToolName[] = [
   "proposeSlot",
   "bookAppointment",
   "escalate",
+  "lookupInvoice",
+  "searchFaq",
 ];

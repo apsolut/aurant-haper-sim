@@ -5,10 +5,19 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Eyebrow } from "@/components/ui/ui";
 import { CountUp, Reveal } from "@/lib/motion";
 import { DashboardPreview } from "./DashboardPreview";
+import { BeforeAfter } from "@/components/app/BeforeAfter";
+import type { Snapshot } from "@/lib/types";
 
 export function Landing() {
   const [demoOpen, setDemoOpen] = useState(false);
+  const [compare, setCompare] = useState<Snapshot["beforeAfter"]>();
 
+  useEffect(() => {
+    fetch("/api/preview", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Snapshot | null) => { if (data?.beforeAfter) setCompare(data.beforeAfter); })
+      .catch(() => {});
+  }, []);
   const closeDemo = useCallback(() => setDemoOpen(false), []);
   useEffect(() => {
     if (!demoOpen) return;
@@ -32,8 +41,7 @@ export function Landing() {
         </div>
         <div>
           <p className="ah-enter max-w-[36em] text-pretty text-[18px] leading-7 tracking-[-0.03em] text-[var(--op-muted)] md:text-[20px]" style={{ animationDelay: "120ms" }}>
-            A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three customers write in. One deployed
-            agent qualifies, books, or escalates. Every move is graded — including the ones that should fail.
+            A fictional Heizungsbauer in Weidenbruck am See runs around the clock. Three deployed agents — the lead qualifier and booker, website support, and the back-office inbox — share one graded week. Every move is scored, including the ones that should fail.
           </p>
           <div className="ah-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
             <Button href="/app" dataCta="primary">
@@ -128,13 +136,13 @@ export function Landing() {
         <div>
           <h2 className="text-balance text-[32px] font-medium leading-10">What you are looking at in v1.</h2>
           <p className="mt-4 text-pretty text-[16px] text-[var(--op-muted)]">
-            Seeded customers (~200) and staff (~40), opening hours, a catchment around Weidenbruck (synthetic PLZ 000xx), three scripted personas on an accelerated clock, and one deployed agent: the lead qualifier and appointment booker. A deterministic stub is the default so the video is reproducible. A real LLM can be switched on in Settings.
+            Seeded customers (~200) and staff (~40), opening hours, a catchment around Weidenbruck (synthetic PLZ 000xx), a recorded week, and three live agents: the lead qualifier and booker, website and support on the company site, and the back-office inbox for invoices, Mahnungen and DSGVO. A deterministic stub is the default so the video is reproducible. A real LLM can be switched on in Settings.
           </p>
         </div>
         <div className="rounded-[3px] border border-[var(--op-frame-border)] bg-[var(--op-panel)] p-8">
-          <div className="font-medium">Not in v1</div>
+          <div className="font-medium">Not in this release</div>
           <p className="mt-3 text-pretty text-[16px] text-[var(--op-muted)]">
-            Website support agent, back-office inbox agent, and the phone line (VoiceGuard) ship later. They are listed in Settings as “Not in v1”, never as Live.
+            The phone line (VoiceGuard) is not live. Website support and the back-office inbox are deployed in this simulator and listed as Live in Settings.
           </p>
         </div>
       </Reveal>
@@ -149,6 +157,12 @@ export function Landing() {
           </Button>
         </div>
       </Reveal>
+
+      {compare && (
+        <Reveal as="section" className="px-6 py-16 md:py-20 xl:px-[120px]">
+          <BeforeAfter data={compare} variant="landing" />
+        </Reveal>
+      )}
 
       <Reveal as="section" className="mx-auto max-w-[768px] px-6 py-20 md:py-24">
         <h2 className="text-balance text-[32px] font-medium">FAQ</h2>
