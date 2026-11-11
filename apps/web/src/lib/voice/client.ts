@@ -34,13 +34,14 @@ export type StartedCall = {
 };
 
 
-type CaptureHandle = { stop: () => Promise<string | null> };
+type CaptureHandle = { stop: () => Promise<string | null>; muteRemote: (muted: boolean) => void };
 
 function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement): CaptureHandle {
   const w = window as unknown as { __AHS_CAPTURE?: boolean; __AHS_AUDIO?: string | null };
-  if (!w.__AHS_CAPTURE) return { stop: async () => null };
+  if (!w.__AHS_CAPTURE) return { stop: async () => null, muteRemote: () => {} };
   const ctx = new AudioContext();
   const dest = ctx.createMediaStreamDestination();
+  let remoteGainNode: GainNode | null = null;
   // Clean stereo mix: caller on the left, agent on the right. Do not feed this mix back into the peer connection.
   const merger = ctx.createChannelMerger(2);
   merger.connect(dest);
@@ -56,10 +57,10 @@ function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement)
     if (!(remote instanceof MediaStream) || remote.getAudioTracks().length === 0) return false;
     try {
       const remoteSrc = ctx.createMediaStreamSource(remote);
-      const remoteGain = ctx.createGain();
-      remoteGain.gain.value = 1;
-      remoteSrc.connect(remoteGain);
-      remoteGain.connect(merger, 0, 1);
+      remoteGainNode = ctx.createGain();
+      remoteGainNode.gain.value = 1;
+      remoteSrc.connect(remoteGainNode);
+      remoteGainNode.connect(merger, 0, 1);
       return true;
     } catch {
       return false;
@@ -80,6 +81,9 @@ function maybeStartCapture(localStream: MediaStream, remoteEl: HTMLAudioElement)
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   rec.start(250);
   return {
+    muteRemote: (muted: boolean) => {
+      if (remoteGainNode) remoteGainNode.gain.value = muted ? 0 : 1;
+    },
     stop: async () => {
       if (!rec || rec.state === "inactive") return w.__AHS_AUDIO || null;
       const done = new Promise<void>((r) => { rec!.onstop = () => r(); });
@@ -167,6 +171,7 @@ export async function startVoiceCall(opts: {
   if (opts.mode === "synthetic") {
     const ctx = new AudioContext();
     const dest = ctx.createMediaStreamDestination();
+  let remoteGainNode: GainNode | null = null;
     synthCtx.ctx = ctx;
     synthCtx.dest = dest;
     synthCtx.play = async (buf) => {
@@ -206,8 +211,8 @@ export async function startVoiceCall(opts: {
   };
   const setTurn = (s: VoiceTurnState) => handlers.onTurnState?.(s);
   const shouldCreateResponse = () => dc.readyState === "open" && !callerSpeaking && !speakingOut && bargeStartedAt === 0;
-  const silenceAgent = () => { audio.muted = true; };
-  const allowAgent = () => { audio.muted = false; };
+  const silenceAgent = () => { audio.muted = true; capture.muteRemote(true); };
+  const allowAgent = () => { audio.muted = false; capture.muteRemote(false); };
 
   dc.addEventListener("message", (e) => {
     let ev: Record<string, unknown>;

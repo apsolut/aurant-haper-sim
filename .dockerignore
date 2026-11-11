@@ -14,3 +14,5 @@ playwright-report
 docs/design/mockups
 .cursor
 .vscode
+apps/web/scripts/fixtures
+screenshots
