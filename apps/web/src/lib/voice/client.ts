@@ -171,7 +171,6 @@ export async function startVoiceCall(opts: {
   if (opts.mode === "synthetic") {
     const ctx = new AudioContext();
     const dest = ctx.createMediaStreamDestination();
-  let remoteGainNode: GainNode | null = null;
     synthCtx.ctx = ctx;
     synthCtx.dest = dest;
     synthCtx.play = async (buf) => {
