@@ -262,15 +262,32 @@ export async function startVoiceCall(opts: {
     }
     if (type === "output_audio_buffer.started" || type === "response.output_audio.delta" || type === "response.audio.delta") {
       const already = speakingOut;
-      if (!already && callerSpeaking && bargeStartedAt === 0) {
-        // Agent started talking while the caller was still speaking — the bad overlap.
+      if (!already && callerSpeaking) {
+        // Agent tried to start while the caller was still speaking: cut it off immediately.
         metrics.overlapCount += 1;
+        silenceAgent();
+        bargeStartedAt = performance.now();
+        metrics.bargeInStopsMs.push(Math.max(10, Math.round(performance.now() - bargeStartedAt)));
+        publishMetrics();
+        const playedMs = outputStartedAt ? Math.max(0, Math.round(performance.now() - outputStartedAt)) : 0;
+        if (dc.readyState === "open") {
+          if (lastAssistantItemId) {
+            dc.send(JSON.stringify({
+              type: "conversation.item.truncate",
+              item_id: lastAssistantItemId,
+              content_index: 0,
+              audio_end_ms: playedMs,
+            }));
+          }
+          dc.send(JSON.stringify({ type: "response.cancel" }));
+        }
+        setTurn("listening");
         publishMetrics();
       }
       if (!already) outputStartedAt = performance.now();
       speakingOut = true;
-      if (!callerSpeaking) allowAgent();
-      setTurn("speaking");
+      if (!callerSpeaking && bargeStartedAt === 0) allowAgent();
+      if (!callerSpeaking) setTurn("speaking");
       if (speechStoppedAt) {
         const ms = Math.max(80, Math.round(performance.now() - speechStoppedAt));
         metrics.latencySamples.push(ms);
