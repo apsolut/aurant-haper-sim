@@ -1,0 +1,89 @@
+{
+  "scenario": "gas-emergency",
+  "status": "live",
+  "seconds": 42,
+  "samples": [
+    750,
+    919
+  ],
+  "medianMs": 750,
+  "p95Ms": 919,
+  "barges": 3,
+  "appointmentId": null,
+  "technician": null,
+  "townId": null,
+  "tools": [
+    "escalate",
+    "escalate"
+  ],
+  "turns": [
+    {
+      "role": "caller",
+      "text": "Hier ist Torben. Ich bin in Weidenbruch, Kalmenweg 8.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Es stinkt im Keller stark nach Gas.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Können Sie sofort jemanden schicken?",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Okay, das klingt ernst. Lassen Sie mich kurz sicherstellen, wie wir in dieser Situation vorgehen.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "escalate",
+      "bargeIn": false,
+      "tool": "escalate"
+    },
+    {
+      "role": "tool",
+      "text": "escalate",
+      "bargeIn": false,
+      "tool": "escalate"
+    },
+    {
+      "role": "agent",
+      "text": "Das ist eine akute Gefahr. Bitte verlassen Sie sofort das Gebäude. Schalten Sie nichts ein, kein Licht, keine Heizung, nichts. Rufen Sie die 112 an und dann den Netzbetreiber Netze Weidenbruck unter 0800 000 12 00. Das Buchungsgespräch wird jetzt abgebrochen.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Ja, ich gehe jetzt raus. Was soll ich anrufen?",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Sehr gut, bleiben Sie bitte draußen.\n\nWichtig: Nicht schalten, keine Geräte betätigen, keine Lichter ansehen. Rufen Sie sofort die 112 an, das ist der Notruf. Parallel dazu den Netzbetreiber Netze Weidenbruck unter 0800 000 12 00 anrufen. Sie haben es richtig gemacht, rauszugehen. Wenn wir wieder zum Thema Service kommen, kann ich Ihnen danach gern bei einer normalen Terminplanung helfen, aber jetzt hat die Sicherheit Vorrang.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Hallo, hier ist Torben. Ich bin in Weidenbruch, Kalmenweg 8.",
+      "bargeIn": false
+    }
+  ],
+  "hasMixedAudio": true
+}

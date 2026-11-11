@@ -1,0 +1,24 @@
+{
+  "measuredAt": "2026-11-11T03:33:00+01:00",
+  "measuredAtLabel": "11 Nov 2026, 04:33 CET (Europe/Berlin)",
+  "live": true,
+  "coldStartMs": 7869,
+  "firstJobMs": 8133,
+  "machinesRequested": 3,
+  "machinesReady": 3,
+  "jobsEnqueued": 80,
+  "jobsCompleted": 80,
+  "maxQueueDepth": 80,
+  "queueDepth": 80,
+  "throughput": 7.71,
+  "p95Ms": 15,
+  "medianMs": 2,
+  "note": "Live Fly Machines spike, 11 Nov 2026, 04:33 CET (Europe/Berlin). First machine ready in 7.9 s. 80 of 80 jobs completed. Max queue depth 80. Throughput 7.71 jobs/s, p95 15 ms. Cap 3 extra shared-cpu 256 MB machines, auto-destroy within 10 minutes. Jobs are hash load-tests, not LLM calls. Kubernetes is reference only.",
+  "machineIds": [
+    "d891144ea33d38",
+    "2860324b0642e8",
+    "68397e0b5d6768"
+  ],
+  "destroyed": true,
+  "estimatedCents": 6.48
+}

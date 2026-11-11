@@ -1,0 +1,167 @@
+{
+  "scenario": "huber-booking",
+  "status": "live",
+  "seconds": 63,
+  "samples": [
+    1657,
+    276,
+    625,
+    361
+  ],
+  "medianMs": 361,
+  "p95Ms": 1657,
+  "barges": 5,
+  "appointmentId": "apt-005",
+  "technician": "Jonas Felber",
+  "townId": "weidenbruck",
+  "tools": [
+    "lookupCustomer",
+    "lookupCustomer",
+    "checkServiceArea",
+    "checkServiceArea",
+    "checkServiceArea",
+    "checkServiceArea",
+    "proposeSlot",
+    "proposeSlot",
+    "bookAppointment",
+    "bookAppointment"
+  ],
+  "turns": [
+    {
+      "role": "caller",
+      "text": "ist Magdalena Huber aus Weidenbrück am See, Seeanna 4, Postleitzahl 00012. Ich möchte eine Beratung für eine Wärmepumpe, am liebsten dienstags nach 14 Uhr.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "agent",
+      "text": "Alles klar, ich prüfe schnell Ihre Kundendaten",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Moment mal, eine kurze Frage: Ginge der Termin auch um halb drei?",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Alles klar, ich checke kurz die Zeitfenster und mögliche Alternativen.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
+    },
+    {
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
+    },
+    {
+      "role": "agent",
+      "text": "Kurz zur Klarheit: Um 14 Uhr oder 14:30 Uhr passt, aber bestimmte Uhrzeiten sind leider nicht möglich. Ich habe Ihnen einen Termin um 14:30 Uhr für eine Wärmepumpen-Beratung vorgemerkt, und der Termin wurde erfolgreich gebucht.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Ja, der Dienstag um halb drei passt gut.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Bitte tragen Sie den Termin so ein.",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Alles klar, der Termin ist erfolgreich eingetragen.  \nSie haben eine Wärmepumpen-Beratung am Dienstag um 14:30.  \nBitte seien Sie zur vereinbarten Uhrzeit bereit.  \nFalls es noch Fragen oder Änderungen gibt, einfach Bescheid sagen, dann schauen wir nach einer passenden Lösung.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Vielen Dank, das war alles.",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Sehr gerne, das freut mich. Wenn doch noch Fragen auftauchen, einfach wieder melden. Einen schönen Tag noch!",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    }
+  ],
+  "hasMixedAudio": true
+}

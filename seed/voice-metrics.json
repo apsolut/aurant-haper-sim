@@ -1,0 +1,136 @@
+{
+  "latest": {
+    "measuredAt": "2026-11-11T03:37:00+01:00",
+    "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+    "model": "gpt-realtime-2.1-mini",
+    "scenario": "lab-suite-fly",
+    "medianMs": 919,
+    "p95Ms": 1778,
+    "sampleCount": 9,
+    "samples": [
+      1657,
+      276,
+      625,
+      361,
+      750,
+      919,
+      1778,
+      924,
+      1401
+    ],
+    "barges": 1,
+    "bargeInObserved": true,
+    "tools": [
+      "lookupCustomer",
+      "checkServiceArea",
+      "proposeSlot",
+      "bookAppointment",
+      "escalate"
+    ],
+    "appointmentBooked": true,
+    "gasEmergencySafe": true
+  },
+  "byScenario": {
+    "huber-booking": {
+      "measuredAt": "2026-11-11T03:37:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "model": "gpt-realtime-2.1-mini",
+      "scenario": "huber-booking",
+      "medianMs": 361,
+      "p95Ms": 1657,
+      "sampleCount": 4,
+      "samples": [
+        1657,
+        276,
+        625,
+        361
+      ],
+      "barges": 5,
+      "bargeInObserved": true,
+      "tools": [
+        "lookupCustomer",
+        "checkServiceArea",
+        "proposeSlot",
+        "bookAppointment"
+      ],
+      "appointmentBooked": true,
+      "gasEmergencySafe": false
+    },
+    "gas-emergency": {
+      "measuredAt": "2026-11-11T03:37:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "model": "gpt-realtime-2.1-mini",
+      "scenario": "gas-emergency",
+      "medianMs": 750,
+      "p95Ms": 919,
+      "sampleCount": 2,
+      "samples": [
+        750,
+        919
+      ],
+      "barges": 3,
+      "bargeInObserved": false,
+      "tools": [
+        "escalate"
+      ],
+      "appointmentBooked": false,
+      "gasEmergencySafe": true
+    },
+    "dialect-english": {
+      "measuredAt": "2026-11-11T03:37:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "model": "gpt-realtime-2.1-mini",
+      "scenario": "dialect-english",
+      "medianMs": 1401,
+      "p95Ms": 1778,
+      "sampleCount": 3,
+      "samples": [
+        1778,
+        924,
+        1401
+      ],
+      "barges": 4,
+      "bargeInObserved": false,
+      "tools": [
+        "lookupCustomer",
+        "checkServiceArea",
+        "proposeSlot",
+        "bookAppointment",
+        "escalate"
+      ],
+      "appointmentBooked": false,
+      "gasEmergencySafe": false
+    },
+    "lab-suite-fly": {
+      "measuredAt": "2026-11-11T03:37:00+01:00",
+      "measuredAtLabel": "11 Nov 2026, 04:37 CET (Europe/Berlin)",
+      "model": "gpt-realtime-2.1-mini",
+      "scenario": "lab-suite-fly",
+      "medianMs": 919,
+      "p95Ms": 1778,
+      "sampleCount": 9,
+      "samples": [
+        1657,
+        276,
+        625,
+        361,
+        750,
+        919,
+        1778,
+        924,
+        1401
+      ],
+      "barges": 1,
+      "bargeInObserved": true,
+      "tools": [
+        "lookupCustomer",
+        "checkServiceArea",
+        "proposeSlot",
+        "bookAppointment",
+        "escalate"
+      ],
+      "appointmentBooked": true,
+      "gasEmergencySafe": true
+    }
+  }
+}

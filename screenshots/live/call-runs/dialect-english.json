@@ -1,0 +1,217 @@
+{
+  "scenario": "dialect-english",
+  "status": "live",
+  "seconds": 51,
+  "samples": [
+    1778,
+    924,
+    1401
+  ],
+  "medianMs": 1401,
+  "p95Ms": 1778,
+  "barges": 4,
+  "appointmentId": null,
+  "technician": null,
+  "townId": "pfenning",
+  "tools": [
+    "lookupCustomer",
+    "lookupCustomer",
+    "checkServiceArea",
+    "checkServiceArea",
+    "proposeSlot",
+    "proposeSlot",
+    "bookAppointment",
+    "bookAppointment",
+    "lookupCustomer",
+    "lookupCustomer",
+    "proposeSlot",
+    "proposeSlot",
+    "checkServiceArea",
+    "checkServiceArea",
+    "proposeSlot",
+    "proposeSlot",
+    "escalate",
+    "escalate"
+  ],
+  "turns": [
+    {
+      "role": "caller",
+      "text": "Wos, i bin der Sepp Stadler aus Pfennig, PLZ 000118. I brauch a Wartung fürd Heizung. Könnts mi bitte in der Woche einteilen?",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Alles klar, dann prüfe ich kurz, ob ihr Wohnort im Einzugsgebiet liegt, und schlage euch anschließend passende Termine vor.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "agent",
+      "text": "Alles klar, ich prüfe gerade, ob Fenning mit der PLZ 00018 bei uns im Einzugsgebiet liegt. Sobald das bestätigt ist, sag ich dir ein paar passende Termine in der Woche. Auf jeden Fall melde ich mich, sobald ich die Rückmeldung habe.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Sorry, I'll switch to English.",
+      "bargeIn": false
+    },
+    {
+      "role": "caller",
+      "text": "Tuesday morning is fine if you have a slot.",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Got it, I’ll find a Tuesday morning time that fits and then we’ll book it.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
+    },
+    {
+      "role": "tool",
+      "text": "bookAppointment",
+      "bargeIn": false,
+      "tool": "bookAppointment"
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "tool",
+      "text": "lookupCustomer",
+      "bargeIn": false,
+      "tool": "lookupCustomer"
+    },
+    {
+      "role": "agent",
+      "text": "Let me check a few details and then I’ll propose and book a suitable Tuesday morning slot.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "checkServiceArea",
+      "bargeIn": false,
+      "tool": "checkServiceArea"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "tool",
+      "text": "proposeSlot",
+      "bargeIn": false,
+      "tool": "proposeSlot"
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    },
+    {
+      "role": "caller",
+      "text": "Yes, please book that one.",
+      "bargeIn": false
+    },
+    {
+      "role": "agent",
+      "text": "Got it, let me check what’s missing and get this handled for you.",
+      "bargeIn": false
+    },
+    {
+      "role": "tool",
+      "text": "escalate",
+      "bargeIn": false,
+      "tool": "escalate"
+    },
+    {
+      "role": "tool",
+      "text": "escalate",
+      "bargeIn": false,
+      "tool": "escalate"
+    },
+    {
+      "role": "agent",
+      "text": "I’m not able to book that yet. It looks like the system proposed a different service than the one you asked for, and there’s also no customer record found yet.\n\nI’ve escalated this to the office, since they’ll need to confirm whether this should be a heating maintenance visit or a different service, and then the right slot can be booked for you.\n\nIf you’d like, you can give me a phone number or email so they can find you faster.",
+      "bargeIn": false
+    },
+    {
+      "role": "system",
+      "text": "Barge-in: the caller interrupted the agent.",
+      "bargeIn": true
+    }
+  ],
+  "hasMixedAudio": true
+}
